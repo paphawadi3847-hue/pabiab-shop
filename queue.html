@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; background: #fff5f7; margin: 0; padding: 18px; color: #333; }
+    .card { background: #fff; border-radius: 18px; padding: 20px; box-shadow: 0 4px 15px rgba(236,112,154,0.15); margin-bottom: 14px; text-align: center; }
+    .shop-title { font-size: 15px; color: #ec709a; font-weight: 700; margin-bottom: 4px; }
+    .big-num { font-size: 46px; font-weight: 700; color: #e11d48; line-height: 1.1; margin: 8px 0; }
+    .badge { display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 14px; font-weight: 600; }
+    .badge-cooking { background: #fef3c7; color: #b45309; }
+    .badge-free { background: #dcfce7; color: #15803d; }
+    .my-box { background: linear-gradient(135deg, #ec709a, #f43f5e); color: white; border-radius: 18px; padding: 20px; text-align: center; box-shadow: 0 6px 18px rgba(244,63,94,0.25); margin-bottom: 14px; }
+    .my-q { font-size: 42px; font-weight: 700; margin: 4px 0; }
+    .sub-text { font-size: 14px; opacity: 0.95; }
+    .live-indicator { font-size: 12px; color: #16a34a; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 600; }
+    .dot { width: 8px; height: 8px; background: #16a34a; border-radius: 50%; animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.85); } }
+    .btn-refresh { width: 100%; background: #fff; border: 1.5px solid #ec709a; color: #ec709a; padding: 12px; border-radius: 12px; font-family: 'Prompt'; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+    .btn-refresh:active { background: #fff1f2; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="shop-title">🍗 ร้านไก่ต้มน้ำปลา & เมี่ยงปลาเผาป้าเบียบ</div>
+    <div style="font-size: 14px; color: #666;">คิวที่กำลังย่าง/เตรียมในครัวตอนนี้</div>
+    <div class="big-num" id="cookingDisplay">...</div>
+    <div id="shopStatusBadge" class="badge badge-cooking">กำลังโหลดข้อมูลคิว...</div>
+    <div class="live-indicator">
+      <span class="dot"></span>
+      <span id="lastUpdateText">อัปเดตสดอัตโนมัติทุก 3 วินาที</span>
+    </div>
+  </div>
+
+  <div id="myQueueContainer"></div>
+
+  <button class="btn-refresh" onclick="loadQueue(true)">🔄 อัปเดตสถานะคิวทันที</button>
+
+  <script>
+    const MY_LIFF_ID = '2013178119-PaMph2ix';
+    let currentUserId = '';
+    let isFetching = false;
+
+    async function initApp() {
+      // 1. ดึงข้อมูลคิวร้านขึ้นมาแสดงทันที ไม่ต้องรอ LIFF โหลดเสร็จ
+      loadQueue(true);
+
+      // 2. ตั้งเวลาอัปเดตคิวสดอัตโนมัติทุก 3 วินาที
+      setInterval(() => loadQueue(false), 3000);
+
+      // 3. ดึงข้อมูล LINE Profile ไปพร้อมกัน เพื่อแสดงคิวส่วนตัวของลูกค้า
+      try {
+        await liff.init({ liffId: MY_LIFF_ID });
+        if (liff.isLoggedIn()) {
+          const profile = await liff.getProfile();
+          if (profile && profile.userId) {
+            currentUserId = profile.userId;
+            loadQueue(false); // โหลดซ้ำทันทีที่ได้ UserID เพื่อโชว์กล่องคิวส่วนตัว
+          }
+        }
+      } catch (err) {
+        console.log('LIFF Init error:', err);
+      }
+    }
+
+    function loadQueue(showLoadingText) {
+      if (isFetching) return;
+      isFetching = true;
+
+      if (showLoadingText) {
+        document.getElementById('cookingDisplay').innerText = '...';
+      }
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+          isFetching = false;
+          renderData(data);
+        })
+        .withFailureHandler(function() {
+          isFetching = false;
+        })
+        .getLiveQueueForLiff(currentUserId);
+    }
+
+    function renderData(data) {
+      if (!data) return;
+      const cookingEl = document.getElementById('cookingDisplay');
+      const badgeEl = document.getElementById('shopStatusBadge');
+      const myContainer = document.getElementById('myQueueContainer');
+      const timeEl = document.getElementById('lastUpdateText');
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      timeEl.innerText = `อัปเดตล่าสุด ${timeStr} น. (สดอัตโนมัติ)`;
+
+      if (data.totalActive === 0) {
+        cookingEl.innerText = 'ว่าง';
+        cookingEl.style.color = '#16a34a';
+        badgeEl.className = 'badge badge-free';
+        badgeEl.innerText = '✅ ตอนนี้ไม่มีคิวรอ สั่งอาหารได้เลย!';
+      } else {
+        cookingEl.style.color = '#e11d48';
+        cookingEl.innerText = data.cookingQueues.length > 0 ? data.cookingQueues.join(', ') : 'กำลังเตรียม';
+        badgeEl.className = 'badge badge-cooking';
+        badgeEl.innerText = `🔥 คิวในร้านทั้งหมด ${data.totalActive} คิว (รอเข้าครัว ${data.pendingCount} คิว)`;
+      }
+
+      if (data.myQueue) {
+        const q = data.myQueue;
+        let statusMsg = '';
+        if (q.status === 'ready') {
+          statusMsg = '🛵 อาหารทำเสร็จแล้ว! กำลังจัดส่ง / พร้อมรับที่ร้าน';
+        } else if (q.status === 'cooking') {
+          statusMsg = '🍳 ถึงคิวคุณแล้ว! ทางร้านกำลังทำอาหารให้ครับ';
+        } else if (q.queuesAhead === 0) {
+          statusMsg = '⏳ กำลังจะเข้าครัวเป็นคิวถัดไป!';
+        } else {
+          statusMsg = `⏳ เหลืออีก ${q.queuesAhead} คิว จะถึงคิวของคุณ`;
+        }
+
+        myContainer.innerHTML = `
+          <div class="my-box">
+            <div class="sub-text">คิวของคุณ (${q.customerName})</div>
+            <div class="my-q">${q.queueNumber}</div>
+            <div class="sub-text" style="background:rgba(0,0,0,0.15); padding:8px; border-radius:10px; margin-top:8px;">
+              ${statusMsg}
+            </div>
+          </div>
+        `;
+      } else {
+        myContainer.innerHTML = `
+          <div class="card" style="padding:14px; font-size:13px; color:#666;">
+            💡 หากคุณสั่งอาหารไว้แล้ว แต่ไม่เห็นคิวขึ้นตรงนี้<br>สามารถพิมพ์เลขคิว (เช่น <b>Q-001</b>) ในแชทเพื่อเช็กได้ทันทีครับ
+          </div>
+        `;
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
