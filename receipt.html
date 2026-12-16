@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ใบเสร็จรับเงิน / บิลเงินสด - ร้านป้าเบียบ พิษณุโลก</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Sarabun', sans-serif; background: #f1f5f9; }
+    .font-head { font-family: 'Prompt', sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; padding: 0 !important; }
+      #receipt-paper { box-shadow: none !important; border: none !important; max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-6 text-slate-800">
+
+  <!-- แถบเครื่องมือด้านบน (ไม่ติดไปตอนพิมพ์/บันทึกรูป) -->
+  <div class="no-print max-w-lg mx-auto mb-4 bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+    <div class="flex items-center justify-between">
+      <span class="font-head font-bold text-sm text-slate-800">🧾 ตัวเลือกใบเสร็จสำหรับเบิกบริษัท</span>
+      <span id="load-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700">กำลังโหลด...</span>
+    </div>
+
+    <!-- ช่องให้ลูกค้ากรอกข้อมูลบริษัทเพิ่มเติมก่อนโหลดบิล -->
+    <div class="grid grid-cols-1 gap-2 pt-1 border-t border-slate-100 text-xs">
+      <input type="text" id="input-company-name" oninput="updateCompanyInfo()"
+        placeholder="ระบุชื่อผู้ซื้อ / ชื่อบริษัท (ถ้าต้องการใส่ในใบเสร็จ)"
+        class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-rose-400">
+      <div class="grid grid-cols-2 gap-2">
+        <input type="text" id="input-tax-id" oninput="updateCompanyInfo()"
+          placeholder="เลขผู้เสียภาษี (ถ้ามี)"
+          class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-rose-400">
+        <input type="text" id="input-company-addr" oninput="updateCompanyInfo()"
+          placeholder="ที่อยู่บริษัท (ถ้ามี)"
+          class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-rose-400">
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 pt-1">
+      <button onclick="downloadReceiptImage()" id="btn-save-img"
+        class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-head font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 transition">
+        <span>🖼️</span> บันทึกเป็นรูปภาพ (PNG)
+      </button>
+      <button onclick="window.print()"
+        class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-head font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 transition">
+        <span>🖨️</span> พิมพ์ / บันทึก PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- ตัวกระดาษใบเสร็จรับเงิน -->
+  <div id="receipt-paper" class="max-w-lg mx-auto bg-white rounded-2xl p-6 sm:p-8 shadow-md border border-slate-200 space-y-5">
+
+    <!-- หัวบิลร้านค้า -->
+    <div class="flex items-start justify-between border-b-2 border-slate-800 pb-4 gap-3">
+      <div class="space-y-1">
+        <h1 class="font-head font-bold text-lg text-slate-900">ร้านไก่ต้มน้ำปลา & เมี่ยงปลาเผาป้าเบียบ</h1>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          อ.เมืองพิษณุโลก จ.พิษณุโลก 65000<br>
+          โทร. 08X-XXX-XXXX (บริการจัดส่งและรับหน้าร้าน)
+        </p>
+      </div>
+      <div class="text-right shrink-0">
+        <span class="inline-block px-3 py-1 rounded-lg bg-slate-900 text-white font-head font-bold text-xs">ใบเสร็จรับเงิน</span>
+        <p class="text-[11px] font-bold text-slate-500 mt-1">RECEIPT / CASH BILL</p>
+      </div>
+    </div>
+
+    <!-- ข้อมูลเลขที่บิล & ข้อมูลลูกค้า/บริษัท -->
+    <div class="grid grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+      <div class="space-y-1">
+        <p class="text-slate-500">ออกให้แก่ (ลูกค้า / บริษัท):</p>
+        <p id="rec-customer-name" class="font-bold text-slate-900 text-sm">-</p>
+        <p id="rec-tax-line" class="hidden text-slate-600">เลขประจำตัวผู้เสียภาษี: <span id="rec-tax-id" class="font-semibold"></span></p>
+        <p id="rec-addr-line" class="hidden text-slate-600">ที่อยู่: <span id="rec-company-addr"></span></p>
+        <p id="rec-phone" class="text-slate-600">โทร: -</p>
+      </div>
+      <div class="space-y-1 text-right">
+        <p class="text-slate-500">เลขที่ใบเสร็จ: <strong id="rec-id" class="text-slate-900">-</strong></p>
+        <p class="text-slate-500">หมายเลขคิว: <strong id="rec-queue" class="text-rose-600">-</strong></p>
+        <p class="text-slate-500">วันที่สั่งซื้อ: <strong id="rec-date" class="text-slate-900">-</strong></p>
+        <p class="text-slate-500">วิธีชำระเงิน: <strong id="rec-pay-method" class="text-slate-900">-</strong></p>
+      </div>
+    </div>
+
+    <!-- ตารางรายการอาหาร -->
+    <div>
+      <table class="w-full text-xs border-collapse">
+        <thead>
+          <tr class="border-y-2 border-slate-800 bg-slate-100 text-slate-800 font-bold">
+            <th class="py-2 px-2 text-left w-10">ลำดับ</th>
+            <th class="py-2 px-2 text-left">รายการอาหาร / บริการ</th>
+            <th class="py-2 px-2 text-center w-14">จำนวน</th>
+            <th class="py-2 px-2 text-right w-20">จำนวนเงิน</th>
+          </tr>
+        </thead>
+        <tbody id="rec-items-body" class="divide-y divide-slate-200">
+          <tr>
+            <td colspan="4" class="py-6 text-center text-slate-400">กำลังดึงข้อมูลรายการสั่งซื้อ...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- สรุปยอดเงินสุทธิ -->
+    <div class="border-t-2 border-slate-800 pt-3 flex items-end justify-between gap-4">
+      <div class="text-[11px] text-slate-500 space-y-1">
+        <p id="rec-baht-text" class="font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg inline-block">(-)</p>
+        <p>สถานะบิล: <span id="rec-status-text" class="font-bold text-emerald-700">ชำระเงินเรียบร้อยแล้ว</span></p>
+      </div>
+      <div class="text-right space-y-1">
+        <p class="text-xs text-slate-500">ยอดเงินสุทธิ (Total)</p>
+        <p id="rec-total-amount" class="font-head font-extrabold text-2xl text-slate-900">0.00 บาท</p>
+      </div>
+    </div>
+
+    <!-- ลายเซ็นผู้รับเงิน -->
+    <div class="pt-6 grid grid-cols-2 gap-6 text-center text-xs text-slate-600">
+      <div class="space-y-2">
+        <div class="border-b border-dashed border-slate-400 h-8"></div>
+        <p>ผู้รับสินค้า / ผู้เบิก</p>
+      </div>
+      <div class="space-y-1">
+        <p class="font-head font-bold text-rose-600 text-sm h-8 flex items-end justify-center">ร้านป้าเบียบ พิษณุโลก</p>
+        <div class="border-b border-dashed border-slate-400"></div>
+        <p>ผู้รับเงิน / เจ้าของร้าน</p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwJebC4q2HZb2iVimM_SWtbj-lJ9KDIGgZwRRO_F2eDH-OYn9VdH12CQFRTnWCUquK5/exec';
+    let defaultCustomerName = '-';
+
+    function thaiBahtText(num) {
+      num = parseFloat(num);
+      if (isNaN(num) || num <= 0) return '(ศูนย์บาทถ้วน)';
+      const txtNum = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+      const txtDigit = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน', 'ล้าน'];
+      const intStr = Math.floor(num).toString();
+      let res = '';
+      for (let i = 0; i < intStr.length; i++) {
+        const n = parseInt(intStr[i], 10);
+        const pos = intStr.length - i - 1;
+        if (n !== 0) {
+          if (pos === 1 && n === 1) res += 'สิบ';
+          else if (pos === 1 && n === 2) res += 'ยี่สิบ';
+          else if (pos === 0 && n === 1 && intStr.length > 1) res += 'เอ็ด';
+          else res += txtNum[n] + txtDigit[pos];
+        }
+      }
+      return `(${res}บาทถ้วน)`;
+    }
+
+    function updateCompanyInfo() {
+      const comp = document.getElementById('input-company-name').value.trim();
+      const tax = document.getElementById('input-tax-id').value.trim();
+      const addr = document.getElementById('input-company-addr').value.trim();
+
+      document.getElementById('rec-customer-name').innerText = comp || defaultCustomerName;
+      document.getElementById('rec-tax-line').classList.toggle('hidden', !tax);
+      document.getElementById('rec-tax-id').innerText = tax;
+      document.getElementById('rec-addr-line').classList.toggle('hidden', !addr);
+      document.getElementById('rec-company-addr').innerText = addr;
+    }
+
+    async function loadReceiptData() {
+      const params = new URLSearchParams(window.location.search);
+      const targetId = (params.get('orderId') || params.get('id') || '').replace(/^#/, '').trim();
+      const badge = document.getElementById('load-badge');
+
+      try {
+        const res = await fetch(GAS_URL + '?t=' + Date.now(), { cache: 'no-store' });
+        const data = await res.json();
+        const orders = (data && Array.isArray(data.orders)) ? data.orders : [];
+
+        // หาออเดอร์ตาม orderId หรือถ้าไม่ได้ส่งมาให้ดึงบิลล่าสุด
+        const order = targetId
+          ? orders.find(o => String(o.id).replace(/^#/, '') === targetId || String(o.queueNumber).toUpperCase() === targetId.toUpperCase())
+          : orders[0];
+
+        if (!order) {
+          badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700';
+          badge.innerText = 'ไม่พบข้อมูลบิล';
+          document.getElementById('rec-items-body').innerHTML = `<tr><td colspan="4" class="py-6 text-center text-rose-500 font-bold">ไม่พบข้อมูลออเดอร์นี้ในระบบ</td></tr>`;
+          return;
+        }
+
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+        badge.innerText = 'พร้อมดาวน์โหลด';
+
+        defaultCustomerName = order.customerName || 'ลูกค้าทั่วไป';
+        document.getElementById('rec-customer-name').innerText = defaultCustomerName;
+        document.getElementById('rec-phone').innerText = `โทร: ${order.phone || '-'}`;
+        document.getElementById('rec-id').innerText = `RCP-${order.id}`;
+        document.getElementById('rec-queue').innerText = order.queueNumber || '-';
+        document.getElementById('rec-date').innerText = `${order.createdDateISO || ''} ${order.createdAt || ''}`.trim();
+
+        const isCOD = order.status === 'cod' || order.paymentMethod === 'cod' || String(order.detail || '').includes('ปลายทาง');
+        document.getElementById('rec-pay-method').innerText = isCOD ? 'เงินสด (เก็บเงินปลายทาง)' : 'โอนชำระผ่านบัญชีธนาคาร';
+
+        const total = Number(order.paidAmount) || 0;
+        document.getElementById('rec-total-amount').innerText = `${total.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท`;
+        document.getElementById('rec-baht-text').innerText = thaiBahtText(total);
+
+        const tbody = document.getElementById('rec-items-body');
+        if (Array.isArray(order.items) && order.items.length > 0) {
+          tbody.innerHTML = order.items.map((item, idx) => {
+            const qty = Number(item.qty) || 1;
+            const linePrice = Number(item.price || item.subtotal || 0);
+            return `
+              <tr>
+                <td class="py-2.5 px-2 text-slate-600">${idx + 1}</td>
+                <td class="py-2.5 px-2 font-semibold text-slate-800">${item.menuName} ${item.label ? `(${item.label})` : ''}</td>
+                <td class="py-2.5 px-2 text-center">${qty}</td>
+                <td class="py-2.5 px-2 text-right font-semibold">${linePrice > 0 ? linePrice.toLocaleString('th-TH', { minimumFractionDigits: 2 }) : '-'}</td>
+              </tr>
+            `;
+          }).join('');
+        } else {
+          tbody.innerHTML = `
+            <tr>
+              <td class="py-2.5 px-2 text-slate-600">1</td>
+              <td class="py-2.5 px-2 font-semibold text-slate-800">${order.detail || 'ค่าอาหารและเครื่องดื่ม (ร้านป้าเบียบ)'}</td>
+              <td class="py-2.5 px-2 text-center">1</td>
+              <td class="py-2.5 px-2 text-right font-semibold">${total.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+            </tr>
+          `;
+        }
+      } catch (err) {
+        console.error(err);
+        badge.innerText = 'เชื่อมต่อขัดข้อง';
+      }
+    }
+
+    async function downloadReceiptImage() {
+      const btn = document.getElementById('btn-save-img');
+      const paper = document.getElementById('receipt-paper');
+      btn.disabled = true;
+      btn.innerText = '⏳ กำลังสร้างรูปใบเสร็จ...';
+
+      try {
+        const canvas = await html2canvas(paper, { scale: 2, backgroundColor: '#ffffff' });
+        const link = document.createElement('a');
+        const recId = document.getElementById('rec-id').innerText || 'receipt';
+        link.download = `ใบเสร็จร้านป้าเบียบ_${recId}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } catch (e) {
+        alert('ไม่สามารถบันทึกรูปอัตโนมัติได้ กรุณากดปุ่ม "พิมพ์ / บันทึก PDF" หรือแคปหน้าจอแทนครับ');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>🖼️</span> บันทึกเป็นรูปภาพ (PNG)';
+      }
+    }
+
+    loadReceiptData();
+  </script>
+</body>
+</html>
