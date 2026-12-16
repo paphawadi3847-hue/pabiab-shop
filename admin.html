@@ -1,0 +1,2591 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ระบบหลังบ้าน (Admin) - ร้านป้าเบียบ พิษณุโลก</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Prompt', 'Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#fff8fa',
+              100: '#ffedf2',
+              200: '#ffd6e2',
+              300: '#ffb8cd',
+              400: '#ff99b8',
+              500: '#f57ca3',
+              600: '#e5638d',
+              700: '#c94a74'
+            },
+            pastelBlue: {
+              50: '#f5fbff',
+              100: '#e6f5ff',
+              200: '#cceaff',
+              300: '#a3d9ff',
+              400: '#7ac7ff',
+              500: '#54b4f7',
+              600: '#359be3',
+              700: '#1f7ec2'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
+    }
+    body { 
+      background: #f1f5f9;
+      min-height: 100vh; 
+    }
+    .admin-mobile-shell {
+      max-width: 430px;
+      width: 100%;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #fff7fa 0%, #ffffff 55%, #f2faff 100%);
+      box-shadow: 0 0 30px rgba(15, 23, 42, 0.08);
+      position: relative;
+      overflow-x: hidden;
+    }
+    input, select, textarea { font-size: 16px !important; }
+    @media (min-width: 431px) {
+      input, select, textarea { font-size: 14px !important; }
+    }
+    .glass-card { 
+      background: rgba(255, 255, 255, 0.94); 
+      backdrop-filter: blur(12px); 
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.98); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.5); }
+      70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
+      100% { transform: scale(0.98); box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    .sound-active-pulse { animation: pulse-ring 2s infinite; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="text-slate-700">
+  <div class="admin-mobile-shell pb-20">
+
+  <!-- ==================== ADMIN LOGIN GATE ==================== -->
+  <div id="admin-login-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-brand-100 via-white to-pastelBlue-100">
+    <div class="bg-white/95 backdrop-blur-md rounded-3xl max-w-sm w-full p-6 shadow-xl border-2 border-brand-100 space-y-5">
+      <div class="text-center space-y-2">
+        <img src="logo.jpg.jpeg" alt="โลโก้ร้านป้าเบียบ" class="w-16 h-16 rounded-full object-cover mx-auto border-2 border-brand-300 shadow-sm bg-[#fbf6ec]">
+        <h1 class="text-lg font-bold text-slate-800">เข้าสู่ระบบหลังบ้าน (Admin)</h1>
+        <p class="text-xs text-slate-500">ร้านไก่ต้มน้ำปลาและเมี่ยงปลาเผาป้าเบียบ</p>
+      </div>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้ใช้ (Username)</label>
+          <input type="text" id="admin-user" required placeholder="admin" value="admin" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-pastelBlue-200 bg-pastelBlue-50/30 focus:bg-white focus:outline-none focus:border-brand-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสผ่าน / PIN ร้านค้า</label>
+          <input type="password" id="admin-pass" required placeholder="••••" value="1234" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-pastelBlue-200 bg-pastelBlue-50/30 focus:bg-white focus:outline-none focus:border-brand-400">
+        </div>
+        <p id="admin-login-error" class="hidden text-xs text-rose-500 font-medium text-center">รหัสผ่านไม่ถูกต้อง (ค่าเริ่มต้น: admin / 1234)</p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-brand-400 to-pastelBlue-400 text-white font-bold text-sm shadow-md hover:opacity-95 transition">
+          เข้าสู่ระบบจัดการร้าน (พร้อมเปิดเสียงแจ้งเตือน)
+        </button>
+      </form>
+      <p class="text-[11px] text-center text-slate-400">รหัสสาธิตเริ่มต้น: <strong>admin</strong> / <strong>1234</strong></p>
+    </div>
+  </div>
+
+  <!-- ==================== NEW ORDER VISUAL ALERT TOAST ==================== -->
+  <div id="admin-order-toast" class="hidden fixed top-20 right-4 max-w-sm w-full bg-white text-slate-800 rounded-2xl p-4 shadow-xl z-50 border-2 border-pastelBlue-300 transition-all">
+    <div class="flex items-start gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-300 to-pastelBlue-300 text-white flex items-center justify-center shrink-0 animate-bounce shadow-xs">
+        <i data-lucide="bell-ring" class="w-5 h-5"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p id="admin-toast-title" class="font-extrabold text-sm text-brand-600">มีออเดอร์ใหม่เข้า!</p>
+        <p id="admin-toast-desc" class="text-xs text-slate-600 mt-0.5 leading-relaxed"></p>
+      </div>
+      <button onclick="document.getElementById('admin-order-toast').classList.add('hidden')" class="text-slate-400 hover:text-brand-500">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SLIP / DELIVERY PHOTO PREVIEW LIGHTBOX ==================== -->
+  <div id="admin-slip-modal" onclick="closeAdminSlipModal()" class="hidden fixed inset-0 bg-slate-800/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-4 shadow-2xl border border-brand-100 space-y-3">
+      <div class="flex justify-between items-center border-b border-brand-100 pb-2">
+        <span id="admin-slip-modal-title" class="text-xs font-bold text-slate-800">หลักฐานรูปภาพ</span>
+        <button onclick="closeAdminSlipModal()" class="p-1.5 rounded-full bg-brand-50 text-brand-600 hover:bg-brand-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <img id="admin-slip-modal-img" src="" alt="หลักฐาน" class="w-full rounded-2xl object-contain max-h-[75vh] bg-pastelBlue-50/40">
+    </div>
+  </div>
+
+  <!-- ==================== DELIVERY PHOTO CAPTURE & CONFIRM MODAL ==================== -->
+  <div id="delivery-proof-modal" onclick="closeDeliveryProofModal()" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border-2 border-emerald-200 space-y-4">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="camera" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-800">ถ่ายรูปหลักฐานส่งสินค้า</h3>
+            <p id="delivery-proof-subtitle" class="text-[11px] text-slate-500">คิว Q-000</p>
+          </div>
+        </div>
+        <button onclick="closeDeliveryProofModal()" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:text-rose-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <input type="file" id="delivery-photo-input" accept="image/*" capture="environment" class="hidden" onchange="handleDeliveryPhotoSelected(event)">
+
+      <div id="delivery-photo-empty" onclick="document.getElementById('delivery-photo-input').click()"
+        class="border-2 border-dashed border-emerald-300 hover:border-emerald-500 bg-emerald-50/50 rounded-2xl p-6 text-center cursor-pointer transition space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center mx-auto shadow-sm">
+          <i data-lucide="camera" class="w-6 h-6"></i>
+        </div>
+        <p class="text-xs font-extrabold text-emerald-800">แตะเพื่อเปิดกล้องถ่ายรูปออเดอร์ / หน้าร้าน / หน้าบ้านลูกค้า</p>
+        <p class="text-[11px] text-slate-500">ถ่ายภาพสินค้าที่จัดส่งแล้วเพื่อยืนยันปิดงาน</p>
+      </div>
+
+      <div id="delivery-photo-preview-wrap" class="hidden space-y-2">
+        <div class="relative rounded-2xl overflow-hidden border-2 border-emerald-200 bg-slate-100">
+          <img id="delivery-photo-preview-img" src="" alt="รูปส่งสินค้า" class="w-full max-h-60 object-cover">
+          <button type="button" onclick="document.getElementById('delivery-photo-input').click()"
+            class="absolute bottom-2 right-2 px-3 py-1.5 rounded-xl bg-black/70 text-white text-[11px] font-bold flex items-center gap-1">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i> ถ่ายใหม่
+          </button>
+        </div>
+        <p class="text-[11px] text-emerald-700 font-semibold text-center">✅ พร้อมยืนยันส่งสินค้าแล้ว</p>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        <button type="button" id="btn-confirm-delivery-photo" onclick="submitDeliveryProofAndComplete()" disabled
+          class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold text-sm shadow-md hover:opacity-95 disabled:opacity-40 transition flex items-center justify-center gap-1.5">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i> ยืนยันส่งสินค้าแล้ว
+        </button>
+        <button type="button" onclick="submitDeliveryWithoutPhoto()"
+          class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition">
+          ปิดงานแบบไม่แนบรูป (กรณีลูกค้ารับหน้าร้าน)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN DELIVERY MAP PIN MODAL ==================== -->
+  <div id="admin-map-modal" onclick="closeAdminMapModal()" class="hidden fixed inset-0 bg-slate-800/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-5 shadow-2xl border-2 border-pastelBlue-200 space-y-3.5">
+      <div class="flex justify-between items-center border-b border-pastelBlue-100 pb-2.5">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-brand-100 text-brand-600 flex items-center justify-center">
+            <i data-lucide="map-pin" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 id="admin-map-modal-title" class="text-sm font-extrabold text-slate-800">ตำแหน่งจัดส่งลูกค้า</h3>
+            <p id="admin-map-modal-customer" class="text-[11px] text-slate-500">ลูกค้า: -</p>
+          </div>
+        </div>
+        <button onclick="closeAdminMapModal()" class="p-1.5 rounded-full bg-brand-50 text-brand-600 hover:bg-brand-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="bg-pastelBlue-50/70 border border-pastelBlue-200 rounded-2xl p-3 space-y-1.5 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-700">📍 ที่อยู่ / จุดสังเกตจัดส่ง:</span>
+          <span id="admin-map-modal-coords" class="font-mono text-[11px] font-bold px-2 py-0.5 rounded-full bg-white text-pastelBlue-700 border border-pastelBlue-200">16.82110, 100.26590</span>
+        </div>
+        <p id="admin-map-modal-address" class="text-slate-700 leading-relaxed">-</p>
+      </div>
+
+      <div class="rounded-2xl overflow-hidden border-2 border-pastelBlue-100 bg-slate-100 shadow-xs">
+        <iframe id="admin-map-modal-iframe" src="" class="w-full h-64 border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="copyAdminDeliveryCoords()" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> คัดลอกพิกัด / ลิงก์
+        </button>
+        <a id="admin-map-modal-external-link" href="#" target="_blank" rel="noopener noreferrer"
+          class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-brand-500 to-pastelBlue-500 hover:opacity-95 text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="navigation" class="w-3.5 h-3.5"></i> เปิดนำทาง Google Maps
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADD NEW MEMBER MODAL ==================== -->
+  <div id="add-member-modal" onclick="closeAddMemberModal()" class="hidden fixed inset-0 bg-slate-800/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4 border-2 border-pastelBlue-100">
+      <div class="flex justify-between items-center border-b border-pastelBlue-100 pb-2.5">
+        <h3 class="font-bold text-base text-slate-800 flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-5 h-5 text-pastelBlue-500"></i> เพิ่มสมาชิกใหม่หน้าร้าน
+        </h3>
+        <button onclick="closeAddMemberModal()" class="p-1.5 rounded-full bg-brand-50 text-brand-600 hover:bg-brand-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form onsubmit="handleAdminAddMember(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อลูกค้า / ชื่อเล่น <span class="text-rose-500">*</span></label>
+          <input type="text" id="new-member-name" required placeholder="เช่น คุณสมชาย" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-pastelBlue-200 focus:outline-none focus:border-brand-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">เบอร์โทรศัพท์ (รหัสสมาชิก) <span class="text-rose-500">*</span></label>
+          <input type="tel" id="new-member-phone" required placeholder="08X-XXX-XXXX" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-pastelBlue-200 focus:outline-none focus:border-brand-400">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">LINE ID (ไม่บังคับ)</label>
+          <input type="text" id="new-member-line" placeholder="@lineid" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-pastelBlue-200 focus:outline-none focus:border-brand-400">
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-brand-400 to-pastelBlue-400 text-white font-bold text-sm shadow-md hover:opacity-95 transition">
+          บันทึกสมาชิกเข้าระบบ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN ADMIN DASHBOARD ==================== -->
+  <div id="admin-main-app" class="hidden">
+    <header class="bg-gradient-to-r from-brand-200 via-white to-pastelBlue-200 text-slate-800 shadow-sm border-b border-brand-100 sticky top-0 z-30">
+      <div class="max-w-[430px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <img src="logo.jpg.jpeg" alt="โลโก้ร้านป้าเบียบ" class="w-10 h-10 rounded-full object-cover border-2 border-white shadow-sm bg-[#fbf6ec]">
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h1 class="font-bold text-sm leading-tight text-slate-800">ระบบหลังบ้านร้านป้าเบียบ</h1>
+              <span id="sync-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-pastelBlue-500 text-white font-extrabold shadow-2xs">ONLINE</span>
+              <span id="header-today-date" class="text-[10px] px-2 py-0.5 rounded-full bg-white/90 text-brand-700 border border-brand-200 font-bold shadow-2xs"></span>
+            </div>
+            <p class="text-[11px] text-slate-600">จัดการคิวแยกขั้นตอนชัดเจน • สต๊อก • สมาชิก VIP</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-toggle-sound" onclick="toggleOrderSound()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-brand-100 text-brand-700 border border-brand-200 text-[11px] font-extrabold hover:bg-brand-200 transition shadow-2xs">
+            <span id="sound-icon">🔇</span>
+            <span id="sound-status-text">เปิดเสียง</span>
+          </button>
+
+          <button type="button" onclick="testOrderVoiceAnnouncement()" title="ทดสอบเสียงพูดแจ้งเลขออเดอร์" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white hover:bg-brand-50 text-brand-700 border border-brand-200 text-[11px] font-extrabold shadow-2xs transition">
+            <span>🔊 ทดสอบเสียง</span>
+          </button>
+
+          <a href="index_3.html" target="_blank" class="inline-flex items-center gap-1 bg-white hover:bg-pastelBlue-50 text-pastelBlue-700 px-2.5 py-1.5 rounded-full text-[11px] font-semibold border border-pastelBlue-200 shadow-2xs transition">
+            <i data-lucide="external-link" class="w-3 h-3"></i> หน้าร้าน
+          </a>
+          <button onclick="adminLogout()" class="flex items-center gap-1 bg-white hover:bg-rose-50 text-rose-500 border border-rose-200 px-2.5 py-1.5 rounded-full text-[11px] font-semibold shadow-2xs transition">
+            <i data-lucide="log-out" class="w-3 h-3"></i> ออก
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Navigation Tabs -->
+      <div class="bg-white/95 text-slate-600 border-t border-brand-100">
+        <div class="max-w-[430px] mx-auto px-3 flex gap-1.5 overflow-x-auto no-scrollbar text-xs font-bold">
+          <button onclick="switchAdminTab('orders')" id="admin-tab-orders" class="py-2.5 px-2.5 border-b-2 border-brand-400 text-brand-600 flex items-center gap-1.5 shrink-0">
+            <i data-lucide="clipboard-list" class="w-4 h-4"></i> คิวออเดอร์วันนี้
+            <span id="badge-active-orders" class="px-1.5 py-0.2 rounded-full bg-brand-500 text-white text-[10px]">0</span>
+          </button>
+          <button onclick="switchAdminTab('members')" id="admin-tab-members" class="py-2.5 px-2.5 border-b-2 border-transparent text-slate-500 hover:text-brand-600 flex items-center gap-1.5 shrink-0">
+            <i data-lucide="crown" class="w-4 h-4 text-brand-400"></i> สมาชิก
+            <span id="badge-total-members" class="px-1.5 py-0.2 rounded-full bg-pastelBlue-100 text-pastelBlue-700 text-[10px]">0</span>
+          </button>
+          <button onclick="switchAdminTab('stock')" id="admin-tab-stock" class="py-2.5 px-2.5 border-b-2 border-transparent text-slate-500 hover:text-brand-600 flex items-center gap-1.5 shrink-0">
+            <i data-lucide="package-check" class="w-4 h-4 text-pastelBlue-500"></i> สต๊อกสินค้า
+          </button>
+          <button onclick="switchAdminTab('reports')" id="admin-tab-reports" class="py-2.5 px-2.5 border-b-2 border-transparent text-slate-500 hover:text-brand-600 flex items-center gap-1.5 shrink-0">
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-pastelBlue-600"></i> ยอดขายย้อนหลัง
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-[430px] mx-auto px-4 pt-4 space-y-4">
+
+      <!-- ==================== TAB 1: STEP-BY-STEP ORDERS MANAGEMENT ==================== -->
+      <section id="section-orders" class="space-y-3.5">
+        <!-- Compact Top Summary Strip -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="glass-card rounded-2xl p-2.5 border border-brand-200 bg-gradient-to-br from-brand-50 to-white">
+            <p class="text-[10px] text-slate-500 font-semibold">คิวค้างดำเนินการ</p>
+            <p id="kpi-active-queues" class="text-lg font-extrabold text-brand-600 leading-tight mt-0.5">0 คิว</p>
+          </div>
+          <div class="glass-card rounded-2xl p-2.5 border border-pastelBlue-200 bg-gradient-to-br from-pastelBlue-50 to-white">
+            <p class="text-[10px] text-slate-500 font-semibold">ยอดชำระแล้ววันนี้</p>
+            <p id="kpi-confirmed-revenue" class="text-lg font-extrabold text-pastelBlue-600 leading-tight mt-0.5">0.-</p>
+          </div>
+          <div class="glass-card rounded-2xl p-2.5 border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white">
+            <p class="text-[10px] text-slate-500 font-semibold">ส่งสำเร็จวันนี้</p>
+            <p id="kpi-completed-orders" class="text-lg font-extrabold text-emerald-600 leading-tight mt-0.5">0 บิล</p>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Workflow Tabs (แยกทีละหน้าชัดเจน) -->
+        <div class="bg-white rounded-3xl p-2.5 border border-brand-100 shadow-xs space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[11px] font-extrabold text-slate-700 flex items-center gap-1">
+              <i data-lucide="layers" class="w-3.5 h-3.5 text-brand-500"></i> เลือกหน้าขั้นตอนออเดอร์ (แยกทีละหน้า)
+            </span>
+            <button onclick="manualRefreshOrders()" id="btn-manual-refresh" class="inline-flex items-center gap-1 text-[11px] font-bold text-pastelBlue-700 bg-pastelBlue-50 px-2.5 py-1 rounded-lg border border-pastelBlue-200 hover:bg-pastelBlue-100 transition">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i> รีเฟรช
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <!-- หน้า 1: แจ้งออเดอร์เข้า -->
+            <button onclick="setOrderFilter('incoming')" id="filter-incoming" class="filter-btn p-2 rounded-2xl border text-left transition relative">
+              <div class="flex items-center justify-between">
+                <span class="text-sm">🔔</span>
+                <span id="count-incoming" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-rose-500 text-white">0</span>
+              </div>
+              <p class="text-[11px] font-extrabold mt-1 leading-tight">แจ้งออเดอร์เข้า</p>
+              <p class="text-[9px] opacity-80 leading-tight">ออเดอร์ใหม่ค้างรับ</p>
+            </button>
+
+            <!-- หน้า 2: ร้านรับออเดอร์แล้ว -->
+            <button onclick="setOrderFilter('accepted')" id="filter-accepted" class="filter-btn p-2 rounded-2xl border text-left transition relative">
+              <div class="flex items-center justify-between">
+                <span class="text-sm">📋</span>
+                <span id="count-accepted" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-amber-500 text-white">0</span>
+              </div>
+              <p class="text-[11px] font-extrabold mt-1 leading-tight">ร้านรับออเดอร์แล้ว</p>
+              <p class="text-[9px] opacity-80 leading-tight">รอส่งเข้าครัว</p>
+            </button>
+
+            <!-- หน้า 3: กำลังทำในครัว -->
+            <button onclick="setOrderFilter('cooking')" id="filter-cooking" class="filter-btn p-2 rounded-2xl border text-left transition relative">
+              <div class="flex items-center justify-between">
+                <span class="text-sm">🔥</span>
+                <span id="count-cooking" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-orange-500 text-white">0</span>
+              </div>
+              <p class="text-[11px] font-extrabold mt-1 leading-tight">กำลังทำในครัว</p>
+              <p class="text-[9px] opacity-80 leading-tight">กำลังย่าง/ต้ม/จัดชุด</p>
+            </button>
+
+            <!-- หน้า 4: พร้อมจัดส่ง -->
+            <button onclick="setOrderFilter('ready')" id="filter-ready" class="filter-btn p-2 rounded-2xl border text-left transition relative">
+              <div class="flex items-center justify-between">
+                <span class="text-sm">🛵</span>
+                <span id="count-ready" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-pastelBlue-500 text-white">0</span>
+              </div>
+              <p class="text-[11px] font-extrabold mt-1 leading-tight">พร้อมจัดส่ง</p>
+              <p class="text-[9px] opacity-80 leading-tight">แพ็กเสร็จรอส่ง/ถ่ายรูป</p>
+            </button>
+
+            <!-- หน้า 5: รอร้านยืนยันสลิป -->
+            <button onclick="setOrderFilter('pending')" id="filter-pending" class="filter-btn p-2 rounded-2xl border text-left transition relative">
+              <div class="flex items-center justify-between">
+                <span class="text-sm">🧾</span>
+                <span id="count-pending" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-brand-500 text-white">0</span>
+              </div>
+              <p class="text-[11px] font-extrabold mt-1 leading-tight">รอยืนยันสลิป</p>
+              <p class="text-[9px] opacity-80 leading-tight">โอนแนบสลิปแล้ว</p>
+            </button>
+
+            <!-- หน้า 6: เก็บเงินปลายทาง -->
+            <button onclick="setOrderFilter('cod')" id="filter-cod" class="filter-btn p-2 rounded-2xl border text-left transition relative">
+              <div class="flex items-center justify-between">
+                <span class="text-sm">💵</span>
+                <span id="count-cod" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-amber-600 text-white">0</span>
+              </div>
+              <p class="text-[11px] font-extrabold mt-1 leading-tight">เก็บเงินปลายทาง</p>
+              <p class="text-[9px] opacity-80 leading-tight">ออเดอร์ COD</p>
+            </button>
+          </div>
+
+          <!-- หน้า 7: สำเร็จแล้ว (ส่งสินค้าแล้ว) -->
+          <button onclick="setOrderFilter('completed')" id="filter-completed" class="filter-btn w-full py-2 px-3 rounded-2xl border flex items-center justify-between transition">
+            <span class="text-xs font-extrabold flex items-center gap-1.5">
+              <span>✅</span> สำเร็จแล้ว (ถ่ายรูปส่งสินค้าเรียบร้อย)
+            </span>
+            <span id="count-completed" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500 text-white">0 บิล</span>
+          </button>
+        </div>
+
+        <!-- Current Active Page Header Banner -->
+        <div id="current-stage-banner" class="rounded-2xl px-4 py-2.5 bg-gradient-to-r from-brand-500 to-pastelBlue-500 text-white flex items-center justify-between shadow-xs">
+          <div>
+            <h2 id="stage-banner-title" class="text-sm font-extrabold">🔔 หน้า: แจ้งออเดอร์เข้า</h2>
+            <p id="stage-banner-desc" class="text-[11px] text-white/90">แสดงเฉพาะออเดอร์ใหม่ที่ยังค้างรับอยู่</p>
+          </div>
+          <span id="stage-banner-count" class="px-2.5 py-1 rounded-xl bg-white/20 text-xs font-extrabold">0 คิว</span>
+        </div>
+
+        <!-- Multi-Select / Bulk Action Bar -->
+        <div id="bulk-action-bar" class="hidden bg-white rounded-2xl p-3 border-2 border-brand-200 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="bulk-select-all-checkbox" onchange="toggleSelectAllVisibleOrders(this.checked)"
+                class="w-4 h-4 rounded accent-brand-500 cursor-pointer">
+              <span class="text-xs font-extrabold text-slate-700">เลือกทั้งหมดในหน้านี้ (<span id="bulk-visible-count">0</span>)</span>
+            </label>
+            <span id="bulk-selected-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700">เลือกแล้ว 0 รายการ</span>
+          </div>
+
+          <div id="bulk-buttons-row" class="flex flex-wrap items-center gap-2"></div>
+        </div>
+
+        <!-- Filtered Orders List -->
+        <div id="admin-orders-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== TAB 2: MEMBERS DIRECTORY & STATS ==================== -->
+      <section id="section-members" class="hidden space-y-4">
+        <div class="glass-card rounded-3xl p-5 border border-brand-100 shadow-sm space-y-4">
+          <div class="flex flex-col items-stretch justify-between gap-3 border-b border-brand-100 pb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-brand-300 to-pastelBlue-300 text-white flex items-center justify-center shadow-xs">
+                  <i data-lucide="crown" class="w-5 h-5"></i>
+                </span>
+                <div>
+                  <h2 class="font-bold text-base text-slate-800">รายชื่อสมาชิกร้านป้าเบียบทั้งหมด (<span id="member-header-count" class="text-brand-600">0</span> คน)</h2>
+                  <p class="text-xs text-slate-500">ตรวจสอบจำนวนผู้สมัครสมาชิก เบอร์โทร LINE ID และยอดสั่งซื้อสะสม</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="openAddMemberModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-brand-400 to-pastelBlue-400 text-white text-xs font-bold shadow-sm hover:opacity-95 transition">
+                <i data-lucide="user-plus" class="w-4 h-4"></i> เพิ่มสมาชิกใหม่
+              </button>
+            </div>
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-pastelBlue-400 absolute left-3.5 top-3"></i>
+            <input type="text" id="member-search-input" oninput="renderMembersList()" placeholder="ค้นหาชื่อสมาชิก, เบอร์โทรศัพท์ หรือ LINE ID..."
+              class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-pastelBlue-200 focus:outline-none focus:border-brand-400 bg-pastelBlue-50/30 focus:bg-white">
+          </div>
+
+          <div id="admin-members-container" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: MENU & FISH STOCK ==================== -->
+      <section id="section-stock" class="hidden space-y-4">
+        <div class="glass-card rounded-3xl p-5 border border-brand-100 shadow-sm space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+                <i data-lucide="boxes" class="w-5 h-5 text-brand-500"></i> จัดการจำนวนสต๊อกสินค้าหน้าร้าน
+              </h2>
+              <p class="text-[11px] text-slate-500 mt-0.5">ตั้งจำนวนคงเหลือได้ (หากเหลือ <strong>0</strong> หน้าร้านจะขึ้น <strong>หมด</strong> ทันที)</p>
+            </div>
+            <button type="button" onclick="resetDefaultItemStock()" class="px-2.5 py-1.5 rounded-xl bg-pastelBlue-50 hover:bg-pastelBlue-100 text-pastelBlue-700 border border-pastelBlue-200 text-[11px] font-bold shrink-0">
+              รีเซ็ตสต๊อกเริ่มต้น
+            </button>
+          </div>
+          <div id="admin-item-qty-stock-list" class="space-y-2.5"></div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 border border-brand-100 shadow-sm space-y-4">
+          <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+            <i data-lucide="fish" class="w-5 h-5 text-pastelBlue-500"></i> สถานะเปิด/ปิดขายปลาเผา
+          </h2>
+          <div id="admin-fish-stock-list" class="grid grid-cols-1 gap-2.5"></div>
+        </div>
+
+        <div class="glass-card rounded-3xl p-5 border border-pastelBlue-100 shadow-sm space-y-4">
+          <h2 class="font-bold text-base text-slate-800 flex items-center gap-2">
+            <i data-lucide="utensils-crossed" class="w-5 h-5 text-brand-500"></i> เปิด/ปิดการขายตามไซส์เมนู
+          </h2>
+          <div id="admin-menu-stock-list" class="space-y-4"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: HISTORICAL SALES & FISH COUNT REPORT ==================== -->
+      <section id="section-reports" class="hidden space-y-4">
+        <div class="glass-card rounded-3xl p-5 border border-pastelBlue-200 shadow-sm space-y-4">
+          <div class="flex flex-col items-stretch justify-between gap-3 border-b border-brand-100 pb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-pastelBlue-400 to-brand-400 text-white flex items-center justify-center shadow-xs">
+                <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+              </span>
+              <div>
+                <h2 class="font-bold text-base text-slate-800">รายงานยอดขายย้อนหลัง & สรุปจำนวนปลาเผา</h2>
+                <p class="text-xs text-slate-500">เลือกดูข้อมูลย้อนหลังรายวัน หรือดูภาพรวมทั้งหมด</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="report-date-filter" onchange="renderReportsTab()" class="px-3 py-2 rounded-xl border border-pastelBlue-200 text-xs font-bold text-slate-700 bg-white focus:outline-none focus:border-brand-400">
+                <option value="all">ทั้งหมด (ทุกวัน)</option>
+                <option value="today">เฉพาะวันนี้</option>
+              </select>
+              <input type="date" id="report-custom-date" onchange="document.getElementById('report-date-filter').value='custom'; renderReportsTab()" class="px-3 py-1.5 rounded-xl border border-pastelBlue-200 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:border-brand-400">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="rounded-2xl p-3.5 bg-gradient-to-br from-pastelBlue-50 to-white border border-pastelBlue-200">
+              <p class="text-xs font-bold text-pastelBlue-700 flex items-center gap-1.5">🐟 ปลานิลเผาเกลือ</p>
+              <p id="rep-fish-tilapia" class="text-2xl font-extrabold text-pastelBlue-600 mt-1">0 ตัว</p>
+              <p id="rep-fish-tilapia-detail" class="text-[11px] text-slate-500 mt-0.5">แยกไซส์: -</p>
+            </div>
+
+            <div class="rounded-2xl p-3.5 bg-gradient-to-br from-brand-50 to-white border border-brand-200">
+              <p class="text-xs font-bold text-brand-700 flex items-center gap-1.5">🐠 ปลาทับทิมเผาเกลือ</p>
+              <p id="rep-fish-ruby" class="text-2xl font-extrabold text-brand-500 mt-1">0 ตัว</p>
+              <p id="rep-fish-ruby-detail" class="text-[11px] text-slate-500 mt-0.5">แยกไซส์: -</p>
+            </div>
+
+            <div class="rounded-2xl p-3.5 bg-gradient-to-br from-brand-50/60 via-white to-pastelBlue-50/60 border border-brand-100">
+              <p class="text-xs font-bold text-slate-700 flex items-center gap-1.5">🍗 เมนูไก่ (ต้ม/หมุน)</p>
+              <p id="rep-chicken-total" class="text-2xl font-extrabold text-brand-600 mt-1">0 ตัว</p>
+              <p id="rep-chicken-detail" class="text-[11px] text-slate-500 mt-0.5">ต้ม 0 • หมุน 0</p>
+            </div>
+
+            <div class="rounded-2xl p-3.5 bg-gradient-to-br from-pastelBlue-100/60 to-white border border-pastelBlue-200">
+              <p class="text-xs font-bold text-pastelBlue-800 flex items-center gap-1.5">💰 ยอดขายรวมช่วงที่เลือก</p>
+              <p id="rep-total-revenue" class="text-2xl font-extrabold text-pastelBlue-600 mt-1">0.-</p>
+              <p id="rep-total-bills" class="text-[11px] text-slate-500 mt-0.5">รวม 0 บิล (ปลาทั้งหมด 0 ตัว)</p>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2">
+            <h3 class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="calendar-days" class="w-4 h-4 text-brand-500"></i> สรุปยอดขายและจำนวนปลารายวัน (ย้อนหลัง)
+            </h3>
+            <div class="overflow-x-auto rounded-2xl border border-pastelBlue-200">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-gradient-to-r from-brand-50 to-pastelBlue-50 text-slate-700 font-bold border-b border-pastelBlue-100">
+                  <tr>
+                    <th class="py-2.5 px-3">วันที่</th>
+                    <th class="py-2.5 px-3 text-center">บิล</th>
+                    <th class="py-2.5 px-3 text-center text-pastelBlue-700">ปลานิล</th>
+                    <th class="py-2.5 px-3 text-center text-brand-600">ปลาทับทิม</th>
+                    <th class="py-2.5 px-3 text-center text-slate-700">ไก่</th>
+                    <th class="py-2.5 px-3 text-right text-pastelBlue-700">ยอดขาย</th>
+                  </tr>
+                </thead>
+                <tbody id="rep-daily-table-body" class="divide-y divide-brand-50 bg-white"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="history" class="w-4 h-4 text-pastelBlue-500"></i> ประวัติย้อนหลัง (<span id="rep-history-count">0</span>)
+              </h3>
+              <input type="text" id="rep-search-input" oninput="renderReportsTab()" placeholder="ค้นหาชื่อ / เลขบิล..." class="px-3 py-1.5 text-xs rounded-xl border border-pastelBlue-200 focus:outline-none focus:border-brand-400">
+            </div>
+            <div id="rep-history-orders-list" class="space-y-2 max-h-[480px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const TEN_MINUTES_MS = 10 * 60 * 1000;
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwJebC4q2HZb2iVimM_SWtbj-lJ9KDIGgZwRRO_F2eDH-OYn9VdH12CQFRTnWCUquK5/exec';
+
+    // ==================== SAFE STORAGE & IMAGE CLEANUP HELPERS ====================
+    function safeGetJSON(key, fallback = null) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null || raw === undefined || raw === '') return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed === null ? fallback : parsed;
+      } catch (e) {
+        console.warn('safeGetJSON error on key:', key, e);
+        return fallback;
+      }
+    }
+
+    function pruneOldOrderImages(ordersList) {
+      if (!Array.isArray(ordersList)) return ordersList;
+      const cloned = ordersList.map(o => ({ ...o }));
+      const oneDayAgo = Date.now() - (24 * 60 * 60 * 1000);
+      for (let i = cloned.length - 1; i >= 0; i--) {
+        const o = cloned[i];
+        if (['completed', 'cancelled'].includes(o.status) && (Number(o.createdTimestamp) || 0) < oneDayAgo) {
+          if (o.slipImage) o.slipImage = null;
+          if (o.deliveryPhoto) o.deliveryPhoto = null;
+        }
+      }
+      return cloned;
+    }
+
+    function safeSetJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (e) {
+        console.warn('QuotaExceededError on key:', key, e);
+        try {
+          const orders = safeGetJSON('pabiab_orders_v3', []);
+          if (Array.isArray(orders) && orders.length > 0) {
+            localStorage.setItem('pabiab_orders_v3', JSON.stringify(pruneOldOrderImages(orders)));
+          }
+          const payload = key === 'pabiab_orders_v3' ? pruneOldOrderImages(value) : value;
+          localStorage.setItem(key, JSON.stringify(payload));
+          return true;
+        } catch (e2) {
+          try {
+            const orders = safeGetJSON('pabiab_orders_v3', []);
+            if (Array.isArray(orders)) {
+              orders.forEach((o, idx) => {
+                if (idx >= 5) { o.slipImage = null; o.deliveryPhoto = null; }
+              });
+              localStorage.setItem('pabiab_orders_v3', JSON.stringify(orders));
+            }
+            if (key === 'pabiab_orders_v3' && Array.isArray(value)) {
+              value.forEach((o, idx) => {
+                if (idx >= 5) { o.slipImage = null; o.deliveryPhoto = null; }
+              });
+            }
+            localStorage.setItem(key, JSON.stringify(value));
+            return true;
+          } catch (e3) {
+            console.error('Failed to save to localStorage:', e3);
+            return false;
+          }
+        }
+      }
+    }
+
+    let lucideDebounceTimer = null;
+    function safeCreateIcons() {
+      if (typeof lucide === 'undefined' || !lucide.createIcons) return;
+      if (lucideDebounceTimer) clearTimeout(lucideDebounceTimer);
+      lucideDebounceTimer = setTimeout(() => {
+        try { lucide.createIcons(); } catch (e) {}
+      }, 40);
+    }
+
+    let currentOrderFilter = 'incoming';
+    let lastRenderedDateISO = '';
+    let isFetchingGAS = false;
+    let pendingLocalStatusLocks = {};
+
+    function isOrderCOD(o) {
+      if (!o) return false;
+      if (o.status === 'cod' || o.paymentMethod === 'cod' || o.isCOD === true) return true;
+      const detailStr = String(o.detail || '');
+      return detailStr.includes('ปลายทาง') || detailStr.includes('รับของ') || detailStr.toUpperCase().includes('COD');
+    }
+
+    function getTodayISO_TH() {
+      return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+    }
+
+    function extractDateISOFromString(str) {
+      if (!str || typeof str !== 'string') return '';
+      const isoMatch = str.match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+      const slashMatch = str.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (slashMatch) {
+        let y = Number(slashMatch[3]);
+        if (y > 2400) y -= 543;
+        return `${y}-${String(slashMatch[2]).padStart(2, '0')}-${String(slashMatch[1]).padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    function getOrderDateISO(o) {
+      if (!o) return getTodayISO_TH();
+      if (o.createdDateISO && /^\d{4}-\d{2}-\d{2}$/.test(o.createdDateISO)) {
+        return o.createdDateISO;
+      }
+      if (o.createdTimestamp) {
+        return new Date(o.createdTimestamp).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+      }
+      const parsedFromCreatedAt = extractDateISOFromString(o.createdAt);
+      if (parsedFromCreatedAt) return parsedFromCreatedAt;
+      return getTodayISO_TH();
+    }
+
+    function getTodayOrders(allOrders) {
+      const todayISO = getTodayISO_TH();
+      return (allOrders || []).filter(o => getOrderDateISO(o) === todayISO);
+    }
+
+    function isIncomingOrder(o) {
+      return ['unpaid', 'pending', 'cod'].includes(o.status);
+    }
+
+    async function syncAdminStatusToGAS(orderId, status, extraPayload = {}) {
+      if (!GAS_WEB_APP_URL) return;
+      try {
+        await fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'updateStatus', orderId, status, ...extraPayload })
+        });
+      } catch (err) {
+        console.error('GAS admin sync error:', err);
+      }
+    }
+
+    async function manualRefreshOrders() {
+      const btn = document.getElementById('btn-manual-refresh');
+      if (btn) btn.classList.add('opacity-60');
+      await fetchOrdersFromGAS(true);
+      renderAdminDashboard();
+      if (btn) btn.classList.remove('opacity-60');
+    }
+
+    async function fetchOrdersFromGAS(forceRender = false) {
+      if (!GAS_WEB_APP_URL || sessionStorage.getItem('pabiab_admin_logged') !== 'true') return;
+      if (isFetchingGAS) return;
+      isFetchingGAS = true;
+      const syncBadge = document.getElementById('sync-status-badge');
+      const controller = new AbortController();
+      const fetchTimeoutId = setTimeout(() => controller.abort(), 8000);
+
+      try {
+        const res = await fetch(GAS_WEB_APP_URL + '?t=' + Date.now(), { cache: 'no-store', signal: controller.signal });
+        clearTimeout(fetchTimeoutId);
+        const data = await res.json();
+        if (syncBadge) {
+          syncBadge.innerText = 'ONLINE';
+          syncBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-pastelBlue-500 text-white font-extrabold shadow-2xs';
+        }
+
+        if (data && Array.isArray(data.orders)) {
+          const localOrders = safeGetJSON('pabiab_orders_v3', []);
+          const localMap = new Map(localOrders.map(o => [String(o.id), o]));
+          const now = Date.now();
+
+          data.orders.forEach(remote => {
+            const rid = String(remote.id || '').trim();
+            if (!rid) return;
+            const existing = localMap.get(rid);
+            const resolvedDateISO = remote.createdDateISO || extractDateISOFromString(remote.createdAt) || getTodayISO_TH();
+            const remoteIsCOD = remote.status === 'cod' || remote.paymentMethod === 'cod' || String(remote.detail || '').includes('ปลายทาง') || String(remote.detail || '').includes('รับของ');
+            const normalizedRemoteStatus = remote.status || (remoteIsCOD ? 'cod' : 'pending');
+
+            const lock = pendingLocalStatusLocks[rid];
+            const useLockedStatus = lock && (now - lock.ts < 15000);
+
+            if (existing) {
+              if (useLockedStatus) {
+                existing.status = lock.status;
+              } else {
+                if (normalizedRemoteStatus === 'cooking' && ['accepted', 'ready'].includes(existing.status)) {
+                  // keep granular status
+                } else {
+                  existing.status = normalizedRemoteStatus;
+                }
+              }
+              if (remote.paidAmount) existing.paidAmount = Number(remote.paidAmount);
+              if (remote.paymentMethod) existing.paymentMethod = remote.paymentMethod;
+              if (remote.createdDateISO) existing.createdDateISO = remote.createdDateISO;
+              if (remote.deliveryCoords) existing.deliveryCoords = remote.deliveryCoords;
+              if (remote.mapPinUrl) existing.mapPinUrl = remote.mapPinUrl;
+              if (remote.deliveryAddress) existing.deliveryAddress = remote.deliveryAddress;
+              if (remote.orderNote) existing.orderNote = remote.orderNote;
+              if (remote.slipImage && !existing.slipImage) existing.slipImage = remote.slipImage;
+              if (Array.isArray(remote.items) && remote.items.length > 0 && (!existing.items || existing.items.length === 0)) {
+                existing.items = remote.items;
+              }
+            } else {
+              localMap.set(rid, {
+                id: rid,
+                queueNumber: remote.queueNumber || 'Q-000',
+                userId: remote.userId || '',
+                customerName: remote.customerName || 'ลูกค้าออนไลน์',
+                phone: remote.phone || '-',
+                items: Array.isArray(remote.items) ? remote.items : [],
+                paidAmount: Number(remote.paidAmount) || 0,
+                paymentMethod: remote.paymentMethod || (remoteIsCOD ? 'cod' : 'transfer'),
+                status: useLockedStatus ? lock.status : normalizedRemoteStatus,
+                detail: remote.detail || 'สั่งซื้อออนไลน์',
+                deliveryCoords: remote.deliveryCoords || null,
+                mapPinUrl: remote.mapPinUrl || null,
+                deliveryAddress: remote.deliveryAddress || '',
+                orderNote: remote.orderNote || '',
+                slipImage: remote.slipImage || null,
+                deliveryPhoto: remote.deliveryPhoto || null,
+                createdAt: remote.createdAt || new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }),
+                createdDateISO: resolvedDateISO,
+                createdTimestamp: remote.createdTimestamp || now
+              });
+            }
+          });
+
+          const merged = Array.from(localMap.values()).sort((a, b) => (Number(b.createdTimestamp) || 0) - (Number(a.createdTimestamp) || 0));
+          safeSetJSON('pabiab_orders_v3', merged);
+
+          if (Array.isArray(data.members)) {
+            const localMembers = getRegisteredMembers();
+            const memberMap = new Map(localMembers.map(m => [normalizePhone10(m.phone), m]));
+            data.members.forEach(rm => {
+              const clean = normalizePhone10(rm.phone || rm.rawPhone);
+              if (!clean) return;
+              if (isMemberMarkedDeleted(clean, rm.memberId)) return;
+              const prev = memberMap.get(clean) || {};
+              const remoteName = String(rm.name || '').trim();
+              const prevName = String(prev.name || '').trim();
+              const bestName = [remoteName, prevName].find(n => n && n !== 'สมาชิกป้าเบียบ' && n !== 'ลูกค้าทั่วไป' && n !== 'ลูกค้าออนไลน์')
+                || remoteName || prevName || 'สมาชิกป้าเบียบ';
+
+              memberMap.set(clean, {
+                phone: clean,
+                rawPhone: rm.rawPhone || prev.rawPhone || clean,
+                name: bestName,
+                lineId: rm.lineId || prev.lineId || '',
+                address: rm.address || prev.address || '',
+                registeredAt: rm.registeredAt || prev.registeredAt || '-'
+              });
+            });
+            safeSetJSON('pabiab_members_v1', Array.from(memberMap.values()));
+          }
+
+          checkNewOrdersAndAlert();
+          renderAdminDashboard();
+        }
+      } catch (err) {
+        console.error('Fetch GAS orders error:', err);
+        if (syncBadge) {
+          syncBadge.innerText = 'SYNCING...';
+          syncBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500 text-white font-extrabold shadow-2xs';
+        }
+      } finally {
+        clearTimeout(fetchTimeoutId);
+        isFetchingGAS = false;
+      }
+    }
+
+    // ==================== VOICE & BELL NOTIFICATION ENGINE ====================
+    const SOUND_PREF_KEY = 'pabiab_sound_enabled';
+    const ANNOUNCED_STORAGE_KEY = 'pabiab_announced_alerts_v1';
+    let isSoundEnabled = localStorage.getItem(SOUND_PREF_KEY) !== 'false';
+    let audioCtx = null;
+    let isAudioUnlocked = false;
+    let knownOrderStates = {};
+    let announcedAlertKeys = new Set((() => {
+      try { return JSON.parse(sessionStorage.getItem(ANNOUNCED_STORAGE_KEY) || '[]'); } catch (e) { return []; }
+    })());
+    let toastHideTimer = null;
+    let speechQueue = [];
+    let isSpeakingNow = false;
+    let activeUtteranceRef = null;
+
+    function saveAnnouncedKeys() {
+      try {
+        const arr = Array.from(announcedAlertKeys).slice(-200);
+        sessionStorage.setItem(ANNOUNCED_STORAGE_KEY, JSON.stringify(arr));
+      } catch (e) {}
+    }
+
+    function unlockAudioOnInteraction() {
+      if (!isSoundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.getVoices();
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+          if (!isAudioUnlocked) {
+            const silentUtterance = new SpeechSynthesisUtterance(' ');
+            silentUtterance.volume = 0;
+            window.speechSynthesis.speak(silentUtterance);
+          }
+        }
+        isAudioUnlocked = true;
+      } catch (e) {
+        console.warn('Audio unlock pending user gesture:', e);
+      }
+    }
+
+    ['pointerdown', 'keydown', 'touchstart', 'click'].forEach(evt => {
+      window.addEventListener(evt, unlockAudioOnInteraction, { passive: true });
+    });
+
+    setInterval(() => {
+      if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    }, 3000);
+
+    function formatQueueForSpeech(queueNumber) {
+      const thaiDigits = {
+        '0': 'ศูนย์', '1': 'หนึ่ง', '2': 'สอง', '3': 'สาม', '4': 'สี่',
+        '5': 'ห้า', '6': 'หก', '7': 'เจ็ด', '8': 'แปด', '9': 'เก้า'
+      };
+      const raw = String(queueNumber || '').trim();
+      if (!raw) return 'คิวใหม่';
+      return raw.split('').map(ch => {
+        if (ch === 'Q' || ch === 'q') return 'คิว';
+        if (ch === '-') return '';
+        return thaiDigits[ch] || ch;
+      }).filter(Boolean).join(' ');
+    }
+
+    function formatOrderIdForSpeech(orderId) {
+      const raw = String(orderId || '').replace(/^ORD-/i, '').trim();
+      if (!raw) return '';
+      return formatQueueForSpeech(raw);
+    }
+
+    function getFemaleThaiVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const thaiVoices = voices.filter(v => v.lang && v.lang.toLowerCase().includes('th'));
+      if (thaiVoices.length === 0) return null;
+
+      const priorityKeywords = [
+        'premwadee online',
+        'premwadee',
+        'kanya',
+        'narisa',
+        'google ภาษาไทย',
+        'google thai',
+        'natural',
+        'female',
+        'woman'
+      ];
+      for (const kw of priorityKeywords) {
+        const match = thaiVoices.find(v => v.name.toLowerCase().includes(kw));
+        if (match) return match;
+      }
+      const nonMale = thaiVoices.find(v => !['niwat', 'pattara', 'male', 'man'].some(m => v.name.toLowerCase().includes(m)));
+      return nonMale || thaiVoices[0];
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => getFemaleThaiVoice();
+    }
+
+    function playOrderBellSound() {
+      if (!isSoundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const notes = [
+          { freq: 1046.50, start: 0, duration: 0.22 },
+          { freq: 1318.51, start: 0.14, duration: 0.24 },
+          { freq: 1567.98, start: 0.28, duration: 0.42 }
+        ];
+
+        notes.forEach(note => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(note.freq, now + note.start);
+
+          gain.gain.setValueAtTime(0.001, now + note.start);
+          gain.gain.exponentialRampToValueAtTime(0.24, now + note.start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + note.start + note.duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + note.start);
+          osc.stop(now + note.start + note.duration);
+        });
+      } catch (e) {
+        console.error('Audio notification error:', e);
+      }
+    }
+
+    function playFallbackThaiTTS(text, onDone) {
+      try {
+        const encoded = encodeURIComponent(text.slice(0, 180));
+        const audio = new Audio(`https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=th&q=${encoded}`);
+        audio.volume = 1.0;
+        audio.onended = () => { if (onDone) onDone(); };
+        audio.onerror = () => { if (onDone) onDone(); };
+        audio.play().catch(() => { if (onDone) onDone(); });
+      } catch (e) {
+        if (onDone) onDone();
+      }
+    }
+
+    function processSpeechQueue() {
+      if (!isSoundEnabled) {
+        speechQueue = [];
+        isSpeakingNow = false;
+        return;
+      }
+      if (isSpeakingNow || speechQueue.length === 0) return;
+
+      const nextText = speechQueue.shift();
+      isSpeakingNow = true;
+      playOrderBellSound();
+
+      setTimeout(() => {
+        if (!('speechSynthesis' in window)) {
+          playFallbackThaiTTS(nextText, () => {
+            isSpeakingNow = false;
+            processSpeechQueue();
+          });
+          return;
+        }
+
+        try {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+          const utterance = new SpeechSynthesisUtterance(nextText);
+          activeUtteranceRef = utterance;
+          utterance.lang = 'th-TH';
+          utterance.rate = 0.92;
+          utterance.pitch = 1.25;
+          utterance.volume = 1.0;
+
+          const femaleVoice = getFemaleThaiVoice();
+          if (femaleVoice) {
+            utterance.voice = femaleVoice;
+          }
+
+          let finished = false;
+          const finishUtterance = () => {
+            if (finished) return;
+            finished = true;
+            activeUtteranceRef = null;
+            isSpeakingNow = false;
+            setTimeout(processSpeechQueue, 250);
+          };
+
+          utterance.onend = finishUtterance;
+          utterance.onerror = () => {
+            playFallbackThaiTTS(nextText, finishUtterance);
+          };
+
+          const safetyMs = Math.max(4500, nextText.length * 110);
+          setTimeout(() => {
+            if (!finished) {
+              try { window.speechSynthesis.cancel(); } catch (e) {}
+              finishUtterance();
+            }
+          }, safetyMs);
+
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          console.warn('Speech synthesis error:', err);
+          playFallbackThaiTTS(nextText, () => {
+            isSpeakingNow = false;
+            processSpeechQueue();
+          });
+        }
+      }, 450);
+    }
+
+    function speakFemaleOrderVoice(speechText, interruptPrevious = false) {
+      if (!isSoundEnabled || !speechText) return;
+      if (interruptPrevious) {
+        speechQueue = [];
+        isSpeakingNow = false;
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      }
+      speechQueue.push(speechText);
+      processSpeechQueue();
+    }
+
+    function testOrderVoiceAnnouncement() {
+      enableOrderSound(false);
+      const orders = getTodayOrders(safeGetJSON('pabiab_orders_v3', []));
+      const latestIncoming = orders.find(o => isIncomingOrder(o)) || orders[0];
+      if (latestIncoming) {
+        const spokenQ = formatQueueForSpeech(latestIncoming.queueNumber);
+        const spokenOrd = formatOrderIdForSpeech(latestIncoming.id);
+        speakFemaleOrderVoice(
+          `มีออเดอร์เข้าค่ะ หมายเลข ${spokenQ} เลขออเดอร์ ${spokenOrd} จากคุณ ${latestIncoming.customerName || 'ลูกค้า'} ยอด ${latestIncoming.paidAmount} บาทนะคะ`,
+          true
+        );
+        showAdminOrderToast(`🔊 ทดสอบเสียงเรียก (${latestIncoming.queueNumber})`, `กำลังอ่านเลขออเดอร์ #${latestIncoming.id} ของคุณ${latestIncoming.customerName}`);
+      } else {
+        speakFemaleOrderVoice('สวัสดีค่ะ มีออเดอร์ใหม่เข้าแล้วค่ะ หมายเลข คิว ศูนย์ ศูนย์ หนึ่ง เลขออเดอร์ หนึ่ง สอง สาม สี่ นะคะ', true);
+        showAdminOrderToast('🔊 ทดสอบเสียงเรียกออเดอร์', 'ระบบเสียงพูดบอกเลขออเดอร์พร้อมใช้งานค่ะ');
+      }
+    }
+
+    function updateSoundButtonUI() {
+      const btn = document.getElementById('btn-toggle-sound');
+      const icon = document.getElementById('sound-icon');
+      const text = document.getElementById('sound-status-text');
+      if (!btn) return;
+
+      if (isSoundEnabled) {
+        btn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-pastelBlue-400 text-white text-[11px] font-extrabold hover:bg-pastelBlue-500 transition shadow-sm sound-active-pulse';
+        icon.innerText = '🔔';
+        text.innerText = 'เสียง: เปิด';
+      } else {
+        btn.className = 'flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-brand-100 text-brand-700 border border-brand-200 text-[11px] font-extrabold hover:bg-brand-200 transition shadow-2xs';
+        icon.innerText = '🔇';
+        text.innerText = 'เปิดเสียง';
+      }
+    }
+
+    function enableOrderSound(playTest = true) {
+      isSoundEnabled = true;
+      localStorage.setItem(SOUND_PREF_KEY, 'true');
+      unlockAudioOnInteraction();
+      updateSoundButtonUI();
+      if (playTest) {
+        speakFemaleOrderVoice('สวัสดีค่ะ เปิดระบบเสียงแจ้งเตือนออเดอร์เข้าเรียบร้อยแล้วนะคะ', true);
+      }
+    }
+
+    function toggleOrderSound() {
+      isSoundEnabled = !isSoundEnabled;
+      localStorage.setItem(SOUND_PREF_KEY, String(isSoundEnabled));
+      updateSoundButtonUI();
+      if (isSoundEnabled) {
+        unlockAudioOnInteraction();
+        speakFemaleOrderVoice('สวัสดีค่ะ เปิดระบบเสียงแจ้งเตือนออเดอร์เข้าเรียบร้อยแล้วนะคะ', true);
+        showAdminOrderToast('เปิดระบบเสียงผู้หญิงแล้ว', 'จะแจ้งเตือนพร้อมอ่านเลขออเดอร์ทันทีเมื่อมีออเดอร์ใหม่เข้า');
+      } else {
+        speechQueue = [];
+        isSpeakingNow = false;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      }
+    }
+
+    function showAdminOrderToast(title, desc) {
+      const toast = document.getElementById('admin-order-toast');
+      if (!toast) return;
+      document.getElementById('admin-toast-title').innerText = title;
+      document.getElementById('admin-toast-desc').innerText = desc;
+      toast.classList.remove('hidden');
+      safeCreateIcons();
+
+      if (toastHideTimer) clearTimeout(toastHideTimer);
+      toastHideTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 6500);
+    }
+
+    function initOrderSnapshot() {
+      const orders = safeGetJSON('pabiab_orders_v3', []);
+      knownOrderStates = {};
+      orders.forEach(o => {
+        if (!isIncomingOrder(o)) {
+          knownOrderStates[o.id] = o.status;
+          announcedAlertKeys.add(`${o.id}_${o.status}`);
+        }
+      });
+      saveAnnouncedKeys();
+    }
+
+    function checkNewOrdersAndAlert() {
+      if (sessionStorage.getItem('pabiab_admin_logged') !== 'true') return;
+
+      const orders = safeGetJSON('pabiab_orders_v3', []);
+      const todayISO = getTodayISO_TH();
+      let latestTitle = '';
+      let latestDesc = '';
+      let hasAnyNewAlert = false;
+
+      const sortedTodayOrders = orders
+        .filter(o => getOrderDateISO(o) === todayISO)
+        .sort((a, b) => (Number(a.createdTimestamp) || 0) - (Number(b.createdTimestamp) || 0));
+
+      orders.forEach(o => {
+        if (getOrderDateISO(o) !== todayISO) {
+          knownOrderStates[o.id] = o.status;
+        }
+      });
+
+      sortedTodayOrders.forEach(o => {
+        const prevStatus = knownOrderStates[o.id];
+        const alertKey = `${o.id}_${o.status}`;
+        const spokenQ = formatQueueForSpeech(o.queueNumber);
+        const spokenOrd = formatOrderIdForSpeech(o.id);
+        let speechMessage = '';
+
+        if (prevStatus === undefined && ['unpaid', 'pending', 'cod'].includes(o.status) && !announcedAlertKeys.has(alertKey)) {
+          announcedAlertKeys.add(alertKey);
+          const payText = o.status === 'cod' ? 'เก็บเงินปลายทางตอนรับของ' : (o.status === 'pending' ? 'แนบสลิปแล้ว' : 'รอชำระเงิน');
+          latestTitle = `🔔 ออเดอร์ใหม่เข้า! (${o.queueNumber} • #${o.id})`;
+          latestDesc = `${o.customerName} สั่งอาหารยอด ${o.paidAmount}.- (${payText})`;
+          speechMessage = o.status === 'cod'
+            ? `มีออเดอร์จัดส่งเก็บเงินปลายทางเข้าใหม่ค่ะ หมายเลข ${spokenQ} เลขออเดอร์ ${spokenOrd} จากคุณ ${o.customerName || 'ลูกค้า'} ยอด ${o.paidAmount} บาทนะคะ`
+            : `มีออเดอร์ใหม่เข้าแล้วค่ะ หมายเลข ${spokenQ} เลขออเดอร์ ${spokenOrd} จากคุณ ${o.customerName || 'ลูกค้า'} นะคะ`;
+        }
+        else if (prevStatus === 'unpaid' && o.status === 'pending' && !announcedAlertKeys.has(alertKey)) {
+          announcedAlertKeys.add(alertKey);
+          latestTitle = `💸 ลูกค้าแนบสลิปแล้ว! (${o.queueNumber} • #${o.id})`;
+          latestDesc = `${o.customerName} โอนเงิน ${o.paidAmount}.- เรียบร้อย กรุณากดรับออเดอร์`;
+          speechMessage = `คุณ ${o.customerName || 'ลูกค้า'} แนบสลิปโอนเงินแล้วค่ะ หมายเลข ${spokenQ} เลขออเดอร์ ${spokenOrd} รบกวนตรวจสอบด้วยนะคะ`;
+        }
+        else if (prevStatus === 'unpaid' && o.status === 'cod' && !announcedAlertKeys.has(alertKey)) {
+          announcedAlertKeys.add(alertKey);
+          latestTitle = `💵 เลือกจ่ายเงินตอนรับของ! (${o.queueNumber} • #${o.id})`;
+          latestDesc = `${o.customerName} เลือกจัดส่งเก็บเงินปลายทาง ${o.paidAmount}.- กรุณากดรับออเดอร์`;
+          speechMessage = `คุณ ${o.customerName || 'ลูกค้า'} เลือกจ่ายเงินตอนรับของค่ะ หมายเลข ${spokenQ} เลขออเดอร์ ${spokenOrd} ยอด ${o.paidAmount} บาทนะคะ`;
+        }
+
+        if (speechMessage) {
+          hasAnyNewAlert = true;
+          speakFemaleOrderVoice(speechMessage, false);
+        }
+
+        knownOrderStates[o.id] = o.status;
+      });
+
+      if (hasAnyNewAlert) {
+        saveAnnouncedKeys();
+        showAdminOrderToast(latestTitle, latestDesc);
+        renderAdminDashboard();
+      }
+    }
+
+    function checkAdminSession() {
+      const isLogged = sessionStorage.getItem('pabiab_admin_logged') === 'true';
+      document.getElementById('admin-login-screen').classList.toggle('hidden', isLogged);
+      document.getElementById('admin-main-app').classList.toggle('hidden', !isLogged);
+      if (isLogged) {
+        isSoundEnabled = localStorage.getItem(SOUND_PREF_KEY) !== 'false';
+        updateSoundButtonUI();
+        initOrderSnapshot();
+        setOrderFilter('incoming');
+        renderAdminDashboard();
+        setTimeout(() => checkNewOrdersAndAlert(), 700);
+        fetchOrdersFromGAS(true);
+      }
+      safeCreateIcons();
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const u = document.getElementById('admin-user').value.trim();
+      const p = document.getElementById('admin-pass').value.trim();
+      if (u === 'admin' && p === '1234') {
+        sessionStorage.setItem('pabiab_admin_logged', 'true');
+        document.getElementById('admin-login-error').classList.add('hidden');
+        enableOrderSound(true);
+        checkAdminSession();
+      } else {
+        document.getElementById('admin-login-error').classList.remove('hidden');
+      }
+    }
+
+    function adminLogout() {
+      sessionStorage.removeItem('pabiab_admin_logged');
+      speechQueue = [];
+      isSpeakingNow = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      checkAdminSession();
+    }
+
+    function switchAdminTab(tab) {
+      ['orders', 'members', 'stock', 'reports'].forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`admin-tab-${t}`);
+        btn.className = t === tab
+          ? 'py-2.5 px-2.5 border-b-2 border-brand-400 text-brand-600 flex items-center gap-1.5 shrink-0'
+          : 'py-2.5 px-2.5 border-b-2 border-transparent text-slate-500 hover:text-brand-600 flex items-center gap-1.5 shrink-0';
+      });
+      renderAdminDashboard();
+    }
+
+    function normalizePhone10(p) {
+      let digits = String(p || '').replace(/[^0-9]/g, '');
+      if (digits.startsWith('66') && digits.length === 11) digits = '0' + digits.slice(2);
+      if (digits.length === 9 && /^[689]/.test(digits)) digits = '0' + digits;
+      return digits;
+    }
+
+    function getDeletedMemberKeys() {
+      return safeGetJSON('pabiab_deleted_members_v1', []);
+    }
+
+    function markMemberAsDeleted(phone, memberId = '') {
+      const deleted = new Set(getDeletedMemberKeys());
+      const clean = normalizePhone10(phone);
+      if (clean) deleted.add('P:' + clean);
+      if (memberId) deleted.add('ID:' + String(memberId).trim());
+      safeSetJSON('pabiab_deleted_members_v1', Array.from(deleted));
+    }
+
+    function unmarkMemberAsDeleted(phone, memberId = '') {
+      const deleted = new Set(getDeletedMemberKeys());
+      const clean = normalizePhone10(phone);
+      if (clean) deleted.delete('P:' + clean);
+      if (memberId) deleted.delete('ID:' + String(memberId).trim());
+      safeSetJSON('pabiab_deleted_members_v1', Array.from(deleted));
+    }
+
+    function isMemberMarkedDeleted(phone, memberId = '') {
+      const deleted = new Set(getDeletedMemberKeys());
+      const clean = normalizePhone10(phone);
+      if (clean && deleted.has('P:' + clean)) return true;
+      if (memberId && deleted.has('ID:' + String(memberId).trim())) return true;
+      return false;
+    }
+
+    function getRegisteredMembers() {
+      const stored = safeGetJSON('pabiab_members_v1', null);
+      const allOrders = safeGetJSON('pabiab_orders_v3', []);
+      if (stored && Array.isArray(stored)) {
+        return stored.filter(m => !isMemberMarkedDeleted(m.phone || m.rawPhone, m.memberId)).map(m => {
+          const clean = normalizePhone10(m.phone || m.rawPhone);
+          const currentName = String(m.name || '').trim();
+          if (!currentName || currentName === 'สมาชิกป้าเบียบ') {
+            const matchedOrder = allOrders.find(o =>
+              normalizePhone10(o.phone) === clean &&
+              o.customerName &&
+              o.customerName !== 'สมาชิกป้าเบียบ' &&
+              o.customerName !== 'ลูกค้าทั่วไป' &&
+              o.customerName !== 'ลูกค้าออนไลน์'
+            );
+            if (matchedOrder) {
+              return { ...m, phone: clean, name: matchedOrder.customerName.trim() };
+            }
+          }
+          return { ...m, phone: clean };
+        });
+      }
+      return [];
+    }
+
+    function openAddMemberModal() {
+      document.getElementById('new-member-name').value = '';
+      document.getElementById('new-member-phone').value = '';
+      document.getElementById('new-member-line').value = '';
+      document.getElementById('add-member-modal').classList.remove('hidden');
+      safeCreateIcons();
+    }
+
+    function closeAddMemberModal() {
+      document.getElementById('add-member-modal').classList.add('hidden');
+    }
+
+    function handleAdminAddMember(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-member-name').value.trim();
+      const rawPhone = document.getElementById('new-member-phone').value.trim();
+      const lineId = document.getElementById('new-member-line').value.trim();
+      if (!name || !rawPhone) return;
+
+      const cleanPhone = rawPhone.replace(/[^0-9]/g, '');
+      const members = getRegisteredMembers();
+      const idx = members.findIndex(m => m.phone === cleanPhone);
+      const record = {
+        phone: cleanPhone,
+        rawPhone: rawPhone,
+        name: name,
+        lineId: lineId,
+        registeredAt: new Date().toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' })
+      };
+      if (idx >= 0) members[idx] = record;
+      else members.push(record);
+
+      unmarkMemberAsDeleted(cleanPhone, record.memberId);
+      safeSetJSON('pabiab_members_v1', members);
+      if (GAS_WEB_APP_URL) {
+        fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveMember', member: record })
+        }).catch(err => console.error('GAS saveMember error:', err));
+      }
+      closeAddMemberModal();
+      renderAdminDashboard();
+    }
+
+    function deleteMemberByPhone(cleanPhone, memberName) {
+      if (!confirm(`ต้องการลบ "${memberName}" ออกจากรายชื่อสมาชิกใช่หรือไม่?`)) return;
+      const allStored = safeGetJSON('pabiab_members_v1', []);
+      const target = allStored.find(m => normalizePhone10(m.phone || m.rawPhone) === normalizePhone10(cleanPhone));
+      const members = allStored.filter(m => normalizePhone10(m.phone || m.rawPhone) !== normalizePhone10(cleanPhone));
+      safeSetJSON('pabiab_members_v1', members);
+      markMemberAsDeleted(cleanPhone, target?.memberId || '');
+      if (GAS_WEB_APP_URL) {
+        fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'deleteMember',
+            phone: normalizePhone10(cleanPhone),
+            rawPhone: target?.rawPhone || cleanPhone,
+            memberId: target?.memberId || '',
+            userId: target?.memberId || ''
+          })
+        }).catch(err => console.error('GAS deleteMember error:', err));
+      }
+      renderAdminDashboard();
+    }
+
+    function renderMembersList() {
+      const members = getRegisteredMembers();
+      const allOrders = safeGetJSON('pabiab_orders_v3', []);
+      const keyword = (document.getElementById('member-search-input')?.value || '').trim().toLowerCase();
+
+      const headerCountEl = document.getElementById('member-header-count');
+      if (headerCountEl) headerCountEl.innerText = members.length;
+
+      const filtered = members.filter(m => {
+        if (!keyword) return true;
+        return (m.name || '').toLowerCase().includes(keyword) ||
+               (m.phone || '').includes(keyword) ||
+               (m.rawPhone || '').includes(keyword) ||
+               (m.lineId || '').toLowerCase().includes(keyword);
+      });
+
+      const container = document.getElementById('admin-members-container');
+      if (!container) return;
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-sm text-slate-400">ไม่พบรายชื่อสมาชิกที่ค้นหา</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((m, index) => {
+        const displayPhone = m.rawPhone || m.phone;
+        const memberOrders = allOrders.filter(o =>
+          normalizePhone10(o.phone) === normalizePhone10(m.phone) && o.status !== 'cancelled'
+        );
+        const totalOrdersCount = memberOrders.length;
+        const totalAnimalsOrdered = memberOrders.reduce((sum, o) => sum + (Number(o.totalAnimals) || 0), 0);
+        const totalSpent = memberOrders.reduce((sum, o) => sum + (Number(o.paidAmount) || 0), 0);
+
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-brand-100 hover:border-pastelBlue-300 shadow-xs flex flex-col items-stretch justify-between gap-3 transition">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-300 to-pastelBlue-300 text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                #${index + 1}
+              </div>
+              <div class="space-y-0.5">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-sm text-slate-800">${m.name}</span>
+                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-brand-100 text-brand-700">👑 สมาชิก VIP</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                  <span class="flex items-center gap-1"><i data-lucide="phone" class="w-3.5 h-3.5 text-brand-400"></i> <strong>${displayPhone}</strong></span>
+                  ${m.lineId ? `<span class="flex items-center gap-1 text-pastelBlue-600 font-medium"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> ${m.lineId}</span>` : ''}
+                  <span class="text-[11px] text-slate-400">สมัครเมื่อ: ${m.registeredAt || '-'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div class="flex gap-2 text-center">
+                <div class="bg-brand-50 px-2.5 py-1 rounded-xl border border-brand-100">
+                  <p class="text-[10px] text-slate-500">สั่งแล้ว</p>
+                  <p class="text-xs font-extrabold text-brand-600">${totalOrdersCount} บิล (${totalAnimalsOrdered} ตัว)</p>
+                </div>
+                <div class="bg-pastelBlue-50 px-2.5 py-1 rounded-xl border border-pastelBlue-100">
+                  <p class="text-[10px] text-slate-500">ยอดสะสม</p>
+                  <p class="text-xs font-extrabold text-pastelBlue-600">${totalSpent.toLocaleString()}.-</p>
+                </div>
+              </div>
+
+              <button onclick="deleteMemberByPhone('${m.phone}', '${m.name}')" title="ลบสมาชิก" class="p-2 rounded-xl bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-500 border border-slate-200 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      updateBulkActionBarUI();
+      safeCreateIcons();
+    }
+
+    // ==================== STEP-BY-STEP PAGE NAVIGATION & WORKFLOW ====================
+    const STAGE_META = {
+      incoming: {
+        title: '🔔 หน้า: แจ้งออเดอร์เข้า',
+        desc: 'รายการออเดอร์ใหม่ที่เพิ่งเข้ามาและยังค้างกดรับอยู่',
+        bannerCls: 'from-rose-500 to-brand-500',
+        activeBtnCls: 'border-rose-500 bg-rose-500 text-white shadow-sm',
+        inactiveBtnCls: 'border-rose-200 bg-rose-50/50 text-rose-800 hover:bg-rose-100/70'
+      },
+      accepted: {
+        title: '📋 หน้า: ร้านรับออเดอร์แล้ว',
+        desc: 'ร้านกดรับออเดอร์แล้ว เตรียมส่งคิวเข้าครัว',
+        bannerCls: 'from-amber-500 to-orange-500',
+        activeBtnCls: 'border-amber-500 bg-amber-500 text-white shadow-sm',
+        inactiveBtnCls: 'border-amber-200 bg-amber-50/50 text-amber-900 hover:bg-amber-100/70'
+      },
+      cooking: {
+        title: '🔥 หน้า: กำลังทำในครัว',
+        desc: 'กำลังย่างปลา / ต้มไก่ / จัดชุดผักและน้ำจิ้มในครัว',
+        bannerCls: 'from-orange-500 to-brand-500',
+        activeBtnCls: 'border-orange-500 bg-orange-500 text-white shadow-sm',
+        inactiveBtnCls: 'border-orange-200 bg-orange-50/50 text-orange-900 hover:bg-orange-100/70'
+      },
+      ready: {
+        title: '🛵 หน้า: พร้อมจัดส่ง',
+        desc: 'ทำอาหารเสร็จพร้อมส่งแล้ว กดถ่ายรูปออเดอร์เพื่อปิดงานส่งสินค้า',
+        bannerCls: 'from-pastelBlue-500 to-indigo-500',
+        activeBtnCls: 'border-pastelBlue-500 bg-pastelBlue-500 text-white shadow-sm',
+        inactiveBtnCls: 'border-pastelBlue-200 bg-pastelBlue-50/50 text-pastelBlue-900 hover:bg-pastelBlue-100/70'
+      },
+      pending: {
+        title: '🧾 หน้า: รอร้านยืนยันสลิป',
+        desc: 'ลูกค้าโอนเงินแนบสลิปแล้ว ตรวจสอบสลิปและกดรับออเดอร์',
+        bannerCls: 'from-brand-500 to-pink-600',
+        activeBtnCls: 'border-brand-500 bg-brand-500 text-white shadow-sm',
+        inactiveBtnCls: 'border-brand-200 bg-brand-50/50 text-brand-800 hover:bg-brand-100/70'
+      },
+      cod: {
+        title: '💵 หน้า: เก็บเงินปลายทาง (COD)',
+        desc: 'รายการออเดอร์เก็บเงินปลายทางตอนส่งถึงมือลูกค้า',
+        bannerCls: 'from-amber-600 to-yellow-600',
+        activeBtnCls: 'border-amber-600 bg-amber-600 text-white shadow-sm',
+        inactiveBtnCls: 'border-amber-200 bg-amber-50/40 text-amber-800 hover:bg-amber-100/60'
+      },
+      completed: {
+        title: '✅ หน้า: สำเร็จแล้ว (ส่งสินค้าแล้ว)',
+        desc: 'จัดส่งและแนบหลักฐานเรียบร้อยแล้วสำหรับวันนี้',
+        bannerCls: 'from-emerald-500 to-teal-600',
+        activeBtnCls: 'border-emerald-500 bg-emerald-500 text-white shadow-sm',
+        inactiveBtnCls: 'border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100/70'
+      }
+    };
+
+    let selectedOrderIds = new Set();
+
+    function toggleOrderSelection(orderId, checked) {
+      const sid = String(orderId);
+      if (checked) selectedOrderIds.add(sid);
+      else selectedOrderIds.delete(sid);
+      updateBulkActionBarUI();
+    }
+
+    function toggleSelectAllVisibleOrders(checked) {
+      const checkboxes = document.querySelectorAll('.order-bulk-checkbox');
+      checkboxes.forEach(cb => {
+        cb.checked = checked;
+        const oid = String(cb.getAttribute('data-order-id'));
+        if (checked) selectedOrderIds.add(oid);
+        else selectedOrderIds.delete(oid);
+      });
+      updateBulkActionBarUI();
+    }
+
+    function bulkUpdateOrdersStatus(newStatus) {
+      const ids = Array.from(selectedOrderIds);
+      if (ids.length === 0) return;
+
+      const orders = safeGetJSON('pabiab_orders_v3', []);
+      let updatedCount = 0;
+
+      ids.forEach(oid => {
+        const target = orders.find(o => String(o.id) === String(oid));
+        if (!target) return;
+        target.status = newStatus;
+        if (newStatus === 'cancelled') target.cancelReason = 'ร้านค้ากดยกเลิกออเดอร์';
+
+        pendingLocalStatusLocks[String(oid)] = { status: newStatus, ts: Date.now() };
+        knownOrderStates[oid] = newStatus;
+        announcedAlertKeys.add(`${oid}_${newStatus}`);
+
+        const notifyMeta = ADMIN_LINE_NOTIFY_TEXT[newStatus] || null;
+        syncAdminStatusToGAS(oid, newStatus, {
+          queueNumber: target.queueNumber || 'Q-000',
+          customerName: target.customerName || '',
+          phone: target.phone || '',
+          lineNotifyTitle: notifyMeta ? notifyMeta.title : '',
+          lineNotifyMessage: notifyMeta ? `คิว ${target.queueNumber} (#${target.id}): ${notifyMeta.msg}` : ''
+        });
+        updatedCount++;
+      });
+
+      saveAnnouncedKeys();
+      safeSetJSON('pabiab_orders_v3', orders);
+      selectedOrderIds.clear();
+
+      const statusNameMap = {
+        accepted: 'รับออเดอร์แล้ว',
+        cooking: 'ส่งเข้าครัวแล้ว',
+        ready: 'พร้อมจัดส่งแล้ว',
+        completed: 'ส่งสินค้าเรียบร้อยแล้ว'
+      };
+      showAdminOrderToast(
+        `✅ อัปเดตพร้อมกัน ${updatedCount} รายการ!`,
+        `เปลี่ยนสถานะเป็น "${statusNameMap[newStatus] || newStatus}" เรียบร้อย`
+      );
+      renderAdminDashboard();
+    }
+
+    function updateBulkActionBarUI() {
+      const bar = document.getElementById('bulk-action-bar');
+      const btnRow = document.getElementById('bulk-buttons-row');
+      const badge = document.getElementById('bulk-selected-badge');
+      const selectAllCb = document.getElementById('bulk-select-all-checkbox');
+      const visibleCountEl = document.getElementById('bulk-visible-count');
+      if (!bar || !btnRow) return;
+
+      const checkboxes = Array.from(document.querySelectorAll('.order-bulk-checkbox'));
+      const visibleIds = checkboxes.map(cb => String(cb.getAttribute('data-order-id')));
+      selectedOrderIds.forEach(id => {
+        if (!visibleIds.includes(id)) selectedOrderIds.delete(id);
+      });
+
+      if (visibleIds.length === 0 || currentOrderFilter === 'completed') {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      if (visibleCountEl) visibleCountEl.innerText = visibleIds.length;
+      const selCount = selectedOrderIds.size;
+      if (badge) badge.innerText = `เลือกแล้ว ${selCount} รายการ`;
+      if (selectAllCb) {
+        selectAllCb.checked = visibleIds.length > 0 && selCount === visibleIds.length;
+        selectAllCb.indeterminate = selCount > 0 && selCount < visibleIds.length;
+      }
+
+      const disabledAttr = selCount === 0 ? 'disabled' : '';
+      let actionsHtml = '';
+
+      if (['incoming', 'pending', 'cod'].includes(currentOrderFilter)) {
+        actionsHtml = `
+          <button type="button" ${disabledAttr} onclick="bulkUpdateOrdersStatus('accepted')"
+            class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-brand-500 to-rose-500 text-white text-xs font-extrabold shadow-xs hover:opacity-95 disabled:opacity-40 transition flex items-center justify-center gap-1.5">
+            <i data-lucide="check-check" class="w-4 h-4"></i> กดรับออเดอร์ที่เลือก (${selCount})
+          </button>
+        `;
+      } else if (currentOrderFilter === 'accepted') {
+        actionsHtml = `
+          <button type="button" ${disabledAttr} onclick="bulkUpdateOrdersStatus('cooking')"
+            class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-extrabold shadow-xs hover:opacity-95 disabled:opacity-40 transition flex items-center justify-center gap-1.5">
+            <i data-lucide="flame" class="w-4 h-4"></i> ส่งเข้าครัวพร้อมกัน (${selCount})
+          </button>
+        `;
+      } else if (currentOrderFilter === 'cooking') {
+        actionsHtml = `
+          <button type="button" ${disabledAttr} onclick="bulkUpdateOrdersStatus('ready')"
+            class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-pastelBlue-500 to-indigo-500 text-white text-xs font-extrabold shadow-xs hover:opacity-95 disabled:opacity-40 transition flex items-center justify-center gap-1.5">
+            <i data-lucide="package-check" class="w-4 h-4"></i> ทำเสร็จพร้อมส่ง (${selCount})
+          </button>
+        `;
+      } else if (currentOrderFilter === 'ready') {
+        actionsHtml = `
+          <button type="button" ${disabledAttr} onclick="bulkUpdateOrdersStatus('completed')"
+            class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-extrabold shadow-xs hover:opacity-95 disabled:opacity-40 transition flex items-center justify-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> ยืนยันส่งสินค้าแล้ว (${selCount})
+          </button>
+        `;
+      }
+
+      if (selCount > 0) {
+        actionsHtml += `
+          <button type="button" onclick="toggleSelectAllVisibleOrders(false)"
+            class="py-2 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold transition">
+            ล้างเลือก
+          </button>
+        `;
+      }
+
+      btnRow.innerHTML = actionsHtml;
+      safeCreateIcons();
+    }
+
+    function setOrderFilter(f) {
+      selectedOrderIds.clear();
+      currentOrderFilter = STAGE_META[f] ? f : 'incoming';
+
+      Object.keys(STAGE_META).forEach(key => {
+        const btn = document.getElementById(`filter-${key}`);
+        if (!btn) return;
+        const meta = STAGE_META[key];
+        const isCurrent = key === currentOrderFilter;
+        if (key === 'completed') {
+          btn.className = isCurrent
+            ? `filter-btn w-full py-2 px-3 rounded-2xl border flex items-center justify-between transition ${meta.activeBtnCls}`
+            : `filter-btn w-full py-2 px-3 rounded-2xl border flex items-center justify-between transition ${meta.inactiveBtnCls}`;
+        } else {
+          btn.className = isCurrent
+            ? `filter-btn p-2 rounded-2xl border text-left transition relative ${meta.activeBtnCls}`
+            : `filter-btn p-2 rounded-2xl border text-left transition relative ${meta.inactiveBtnCls}`;
+        }
+      });
+
+      const activeMeta = STAGE_META[currentOrderFilter];
+      const banner = document.getElementById('current-stage-banner');
+      if (banner && activeMeta) {
+        banner.className = `rounded-2xl px-4 py-2.5 bg-gradient-to-r ${activeMeta.bannerCls} text-white flex items-center justify-between shadow-xs`;
+        document.getElementById('stage-banner-title').innerText = activeMeta.title;
+        document.getElementById('stage-banner-desc').innerText = activeMeta.desc;
+      }
+
+      renderAdminOrders();
+    }
+
+    const ADMIN_LINE_NOTIFY_TEXT = {
+      accepted: { title: '✅ ร้านกดรับออเดอร์แล้วนะ!', msg: 'ร้านป้าเบียบกดรับออเดอร์ของคุณเรียบร้อยแล้ว เตรียมเข้าครัวทำอาหารให้ทันทีค่ะ' },
+      cooking: { title: '🔥 ร้านกำลังทำอาหารของคุณอยู่!', msg: 'ในครัวกำลังย่างปลา / ต้มไก่ / จัดชุดอาหารให้คุณอย่างพิถีพิถัน' },
+      ready: { title: '🛵 อาหารทำเสร็จพร้อมจัดส่งแล้ว!', msg: 'แพ็กอาหารเรียบร้อย กำลังจัดส่งถึงมือคุณ / พร้อมรับหน้าร้านค่ะ' },
+      completed: { title: '🎉 จัดส่ง / รับอาหารสำเร็จแล้ว!', msg: 'ขอบคุณที่อุดหนุนร้านป้าเบียบ พิษณุโลก โอกาสหน้าเชิญใหม่นะคะ' },
+      cancelled: { title: '❌ ออเดอร์ถูกยกเลิก', msg: 'รายการสั่งซื้อถูกยกเลิก หากมีข้อสงสัยติดต่อร้านได้ทันทีค่ะ' }
+    };
+
+    function updateOrderStatus(orderId, newStatus, autoSwitchPage = false, extraFields = {}) {
+      const orders = safeGetJSON('pabiab_orders_v3', []);
+      const target = orders.find(o => String(o.id) === String(orderId));
+      if (!target) return;
+
+      target.status = newStatus;
+      Object.assign(target, extraFields);
+      selectedOrderIds.delete(String(orderId));
+      if (newStatus === 'cancelled') target.cancelReason = 'ร้านค้ากดยกเลิกออเดอร์';
+
+      pendingLocalStatusLocks[String(orderId)] = { status: newStatus, ts: Date.now() };
+      knownOrderStates[orderId] = newStatus;
+      announcedAlertKeys.add(`${orderId}_${newStatus}`);
+      saveAnnouncedKeys();
+
+      safeSetJSON('pabiab_orders_v3', orders);
+
+      const notifyMeta = ADMIN_LINE_NOTIFY_TEXT[newStatus] || null;
+      syncAdminStatusToGAS(orderId, newStatus, {
+        ...extraFields,
+        queueNumber: target.queueNumber || 'Q-000',
+        customerName: target.customerName || '',
+        phone: target.phone || '',
+        lineNotifyTitle: notifyMeta ? notifyMeta.title : '',
+        lineNotifyMessage: notifyMeta ? `คิว ${target.queueNumber} (#${target.id}): ${notifyMeta.msg}` : ''
+      });
+
+      if (autoSwitchPage && STAGE_META[newStatus]) {
+        setOrderFilter(newStatus);
+      }
+      renderAdminDashboard();
+    }
+
+    // ==================== DELIVERY PHOTO CAPTURE WORKFLOW ====================
+    let pendingDeliveryOrderId = null;
+    let capturedDeliveryPhotoDataUrl = null;
+
+    function openDeliveryProofModal(orderId) {
+      const allOrders = safeGetJSON('pabiab_orders_v3', []);
+      const o = allOrders.find(item => String(item.id) === String(orderId));
+      if (!o) return;
+
+      pendingDeliveryOrderId = o.id;
+      capturedDeliveryPhotoDataUrl = null;
+      const inputEl = document.getElementById('delivery-photo-input');
+      if (inputEl) inputEl.value = '';
+
+      document.getElementById('delivery-proof-subtitle').innerText = `คิว ${o.queueNumber} • คุณ${o.customerName} (#${o.id})`;
+      document.getElementById('delivery-photo-empty').classList.remove('hidden');
+      document.getElementById('delivery-photo-preview-wrap').classList.add('hidden');
+      document.getElementById('btn-confirm-delivery-photo').disabled = true;
+
+      document.getElementById('delivery-proof-modal').classList.remove('hidden');
+      safeCreateIcons();
+    }
+
+    function closeDeliveryProofModal() {
+      pendingDeliveryOrderId = null;
+      capturedDeliveryPhotoDataUrl = null;
+      document.getElementById('delivery-proof-modal').classList.add('hidden');
+    }
+
+    function handleDeliveryPhotoSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 540;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const timeStamp = new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' });
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+          ctx.fillRect(0, canvas.height - 28, canvas.width, 28);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px Prompt, sans-serif';
+          ctx.fillText(`ส่งสินค้าแล้ว • ร้านป้าเบียบ (${timeStamp})`, 10, canvas.height - 10);
+
+          capturedDeliveryPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.65);
+          document.getElementById('delivery-photo-preview-img').src = capturedDeliveryPhotoDataUrl;
+          document.getElementById('delivery-photo-empty').classList.add('hidden');
+          document.getElementById('delivery-photo-preview-wrap').classList.remove('hidden');
+          document.getElementById('btn-confirm-delivery-photo').disabled = false;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function submitDeliveryProofAndComplete() {
+      if (!pendingDeliveryOrderId || !capturedDeliveryPhotoDataUrl) return;
+      const oid = pendingDeliveryOrderId;
+      const deliveredAt = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
+      updateOrderStatus(oid, 'completed', false, {
+        deliveryPhoto: capturedDeliveryPhotoDataUrl,
+        deliveredAt: deliveredAt
+      });
+      closeDeliveryProofModal();
+      showAdminOrderToast('✅ ส่งสินค้าเรียบร้อย!', `บันทึกภาพถ่ายหลักฐานและปิดงานออเดอร์ #${oid} เรียบร้อยแล้ว`);
+    }
+
+    function submitDeliveryWithoutPhoto() {
+      if (!pendingDeliveryOrderId) return;
+      const oid = pendingDeliveryOrderId;
+      const deliveredAt = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok' });
+      updateOrderStatus(oid, 'completed', false, {
+        deliveredAt: deliveredAt
+      });
+      closeDeliveryProofModal();
+      showAdminOrderToast('✅ ปิดงานเรียบร้อย!', `ยืนยันส่งมอบออเดอร์ #${oid} เรียบร้อยแล้ว`);
+    }
+
+    function openAdminSlipModal(orderId, imgSrc, customTitle = '') {
+      document.getElementById('admin-slip-modal-title').innerText = customTitle || `สลิปโอนเงินออเดอร์ #${orderId}`;
+      document.getElementById('admin-slip-modal-img').src = imgSrc;
+      document.getElementById('admin-slip-modal').classList.remove('hidden');
+      safeCreateIcons();
+    }
+
+    function closeAdminSlipModal() {
+      document.getElementById('admin-slip-modal').classList.add('hidden');
+    }
+
+    let currentAdminModalMapUrl = '';
+
+    function extractOrderLocationData(o) {
+      const detailStr = String(o.detail || '');
+      const isDelivery = o.type === 'delivery' || (!detailStr.startsWith('รับหน้าร้าน') && (o.deliveryCoords || o.mapPinUrl || detailStr.includes('กม.')));
+      if (!isDelivery) return null;
+
+      let lat = o.deliveryCoords && o.deliveryCoords.lat ? Number(o.deliveryCoords.lat) : null;
+      let lng = o.deliveryCoords && o.deliveryCoords.lng ? Number(o.deliveryCoords.lng) : null;
+
+      if ((lat === null || lng === null) && o.mapPinUrl) {
+        const m = String(o.mapPinUrl).match(/(-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/);
+        if (m) { lat = parseFloat(m[1]); lng = parseFloat(m[2]); }
+      }
+      if ((lat === null || lng === null) && detailStr) {
+        const m = detailStr.match(/(-?\d{1,2}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/);
+        if (m) { lat = parseFloat(m[1]); lng = parseFloat(m[2]); }
+      }
+
+      const cleanAddress = (o.deliveryAddress || detailStr.replace(/\[GPS:[^\]]+\]/g, '').replace(/\[พิกัด:[^\]]+\]/g, '').replace('(ยืนยัน COD แล้ว)', '').replace('(เก็บเงินปลายทาง COD)', '')).trim();
+      const mapUrl = o.mapPinUrl
+        || ((lat !== null && lng !== null)
+          ? `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanAddress)}`);
+
+      const embedUrl = (lat !== null && lng !== null)
+        ? `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`
+        : `https://maps.google.com/maps?q=${encodeURIComponent(cleanAddress)}&z=15&output=embed`;
+
+      const coordsLabel = (lat !== null && lng !== null) ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : 'ค้นหาจากที่อยู่';
+      return { lat, lng, cleanAddress, mapUrl, embedUrl, coordsLabel };
+    }
+
+    function openAdminMapModal(orderId) {
+      const allOrders = safeGetJSON('pabiab_orders_v3', []);
+      const o = allOrders.find(item => String(item.id) === String(orderId));
+      if (!o) return;
+      const loc = extractOrderLocationData(o);
+      if (!loc) return;
+
+      currentAdminModalMapUrl = loc.mapUrl;
+      document.getElementById('admin-map-modal-title').innerText = `ตำแหน่งจัดส่งออเดอร์ #${o.id} (${o.queueNumber})`;
+      document.getElementById('admin-map-modal-customer').innerText = `ลูกค้า: ${o.customerName} • โทร: ${o.phone || '-'}`;
+      document.getElementById('admin-map-modal-coords').innerText = loc.coordsLabel;
+      document.getElementById('admin-map-modal-address').innerText = loc.cleanAddress || '-';
+      document.getElementById('admin-map-modal-iframe').src = loc.embedUrl;
+      document.getElementById('admin-map-modal-external-link').href = loc.mapUrl;
+
+      document.getElementById('admin-map-modal').classList.remove('hidden');
+      safeCreateIcons();
+    }
+
+    function closeAdminMapModal() {
+      document.getElementById('admin-map-modal').classList.add('hidden');
+      const iframe = document.getElementById('admin-map-modal-iframe');
+      if (iframe) iframe.src = '';
+    }
+
+    function copyAdminDeliveryCoords() {
+      if (!currentAdminModalMapUrl) return;
+      navigator.clipboard?.writeText(currentAdminModalMapUrl).then(() => {
+        alert('คัดลอกลิงก์แผนที่ปักหมุดเรียบร้อยแล้ว! สามารถส่งให้ไรเดอร์ได้ทันทีครับ');
+      }).catch(() => {
+        prompt('คัดลอกลิงก์แผนที่ด้านล่างนี้:', currentAdminModalMapUrl);
+      });
+    }
+
+    function speakSingleOrderNow(orderId) {
+      enableOrderSound(false);
+      const allOrders = safeGetJSON('pabiab_orders_v3', []);
+      const o = allOrders.find(item => String(item.id) === String(orderId));
+      if (!o) return;
+      const spokenQ = formatQueueForSpeech(o.queueNumber);
+      const spokenOrd = formatOrderIdForSpeech(o.id);
+      const payPart = isOrderCOD(o) ? 'เก็บเงินปลายทาง' : 'โอนชำระแล้ว';
+      speakFemaleOrderVoice(
+        `ออเดอร์หมายเลข ${spokenQ} เลขออเดอร์ ${spokenOrd} จากคุณ ${o.customerName || 'ลูกค้า'} ${payPart} ยอด ${o.paidAmount} บาทค่ะ`,
+        true
+      );
+    }
+
+    function sortOrdersOldestFirst(list) {
+      return [...(list || [])].sort((a, b) => {
+        const ta = Number(a.createdTimestamp) || 0;
+        const tb = Number(b.createdTimestamp) || 0;
+        if (ta !== tb) return ta - tb;
+        const qa = parseInt(String(a.queueNumber || '').replace(/[^0-9]/g, ''), 10) || 0;
+        const qb = parseInt(String(b.queueNumber || '').replace(/[^0-9]/g, ''), 10) || 0;
+        if (qa !== qb) return qa - qb;
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      });
+    }
+
+    function renderAdminOrders() {
+      const allOrders = safeGetJSON('pabiab_orders_v3', []);
+      const orders = getTodayOrders(allOrders);
+
+      const incomingCount = orders.filter(o => isIncomingOrder(o)).length;
+      const acceptedCount = orders.filter(o => o.status === 'accepted').length;
+      const cookingCount = orders.filter(o => o.status === 'cooking').length;
+      const readyCount = orders.filter(o => o.status === 'ready').length;
+      const pendingCount = orders.filter(o => o.status === 'pending').length;
+      const codCount = orders.filter(o => isOrderCOD(o) && o.status !== 'cancelled' && o.status !== 'completed').length;
+      const completedCount = orders.filter(o => o.status === 'completed').length;
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+      setTxt('count-incoming', incomingCount);
+      setTxt('count-accepted', acceptedCount);
+      setTxt('count-cooking', cookingCount);
+      setTxt('count-ready', readyCount);
+      setTxt('count-pending', pendingCount);
+      setTxt('count-cod', codCount);
+      setTxt('count-completed', `${completedCount} บิล`);
+
+      let filtered = [];
+      if (currentOrderFilter === 'incoming') {
+        filtered = orders.filter(o => isIncomingOrder(o));
+      } else if (currentOrderFilter === 'accepted') {
+        filtered = orders.filter(o => o.status === 'accepted');
+      } else if (currentOrderFilter === 'cooking') {
+        filtered = orders.filter(o => o.status === 'cooking');
+      } else if (currentOrderFilter === 'ready') {
+        filtered = orders.filter(o => o.status === 'ready');
+      } else if (currentOrderFilter === 'pending') {
+        filtered = orders.filter(o => o.status === 'pending');
+      } else if (currentOrderFilter === 'cod') {
+        filtered = orders.filter(o => isOrderCOD(o) && o.status !== 'cancelled' && o.status !== 'completed');
+      } else if (currentOrderFilter === 'completed') {
+        filtered = orders.filter(o => o.status === 'completed');
+      }
+
+      if (currentOrderFilter === 'completed') {
+        filtered = [...filtered].sort((a, b) => (Number(b.createdTimestamp) || 0) - (Number(a.createdTimestamp) || 0));
+      } else {
+        filtered = sortOrdersOldestFirst(filtered);
+      }
+
+      setTxt('stage-banner-count', `${filtered.length} คิว`);
+
+      const list = document.getElementById('admin-orders-list');
+      if (!list) return;
+
+      if (filtered.length === 0) {
+        updateBulkActionBarUI();
+        const meta = STAGE_META[currentOrderFilter] || { title: 'หน้านี้' };
+        list.innerHTML = `
+          <div class="glass-card rounded-3xl p-8 text-center border border-brand-100 space-y-2">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <i data-lucide="inbox" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-600">ไม่มีรายการค้างใน "${meta.title.replace(/^[^:]+:\s*/, '')}"</p>
+            <p class="text-xs text-slate-400">เมื่อมีออเดอร์เข้าหรือกดเลื่อนขั้นตอน รายการจะแสดงในหน้านี้อัตโนมัติ</p>
+          </div>
+        `;
+        safeCreateIcons();
+        return;
+      }
+
+      const statusBadgeMap = {
+        unpaid: { text: '🔔 ออเดอร์ใหม่ • รอสแกนจ่าย', cls: 'bg-rose-100 text-rose-700 border border-rose-200' },
+        pending: { text: '🔔 แนบสลิปแล้ว • รอร้านกดรับ', cls: 'bg-brand-100 text-brand-700 border border-brand-200' },
+        cod: { text: '🔔 เก็บเงินปลายทาง • รอร้านกดรับ', cls: 'bg-amber-100 text-amber-800 border border-amber-300' },
+        accepted: { text: '📋 ร้านรับออเดอร์แล้ว', cls: 'bg-amber-100 text-amber-800 border border-amber-300' },
+        cooking: { text: '🔥 กำลังทำในครัว', cls: 'bg-orange-100 text-orange-800 border border-orange-300' },
+        ready: { text: '🛵 พร้อมจัดส่ง', cls: 'bg-pastelBlue-100 text-pastelBlue-800 border border-pastelBlue-300' },
+        completed: { text: '✅ ส่งสินค้าแล้ว', cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300' },
+        cancelled: { text: 'ยกเลิกแล้ว', cls: 'bg-slate-100 text-slate-500' }
+      };
+
+      list.innerHTML = filtered.map(o => {
+        const codOrder = isOrderCOD(o);
+        const st = statusBadgeMap[o.status] || statusBadgeMap.pending;
+        const cardBorder = isIncomingOrder(o)
+          ? 'border-rose-300 ring-2 ring-rose-100'
+          : o.status === 'accepted'
+            ? 'border-amber-300 ring-2 ring-amber-100'
+            : o.status === 'cooking'
+              ? 'border-orange-300 ring-2 ring-orange-100'
+              : o.status === 'ready'
+                ? 'border-pastelBlue-300 ring-2 ring-pastelBlue-100'
+                : 'border-emerald-200';
+
+        const itemsHtml = (o.items && o.items.length > 0)
+          ? o.items.map(i => `<div>• <strong>${i.menuName}</strong> (${i.label}) ${i.isSauceBundle ? '' : 'x' + i.qty}${i.note ? ` <span class="text-amber-700 font-semibold">[📝 ${i.note}]</span>` : ''}</div>`).join('')
+          : `<div class="text-slate-600">• ${o.detail || 'รายการสั่งซื้อออนไลน์'}</div>`;
+
+        return `
+          <div class="glass-card rounded-2xl p-4 border ${cardBorder} shadow-xs space-y-3">
+            <div class="flex flex-wrap justify-between items-start gap-2">
+              <div class="flex items-center gap-2.5">
+                ${o.status !== 'completed' && o.status !== 'cancelled' ? `
+                  <input type="checkbox" data-order-id="${o.id}" ${selectedOrderIds.has(String(o.id)) ? 'checked' : ''}
+                    onchange="toggleOrderSelection('${o.id}', this.checked)"
+                    title="เลือกรายการนี้เพื่อทำรายการพร้อมกัน"
+                    class="order-bulk-checkbox w-5 h-5 rounded-md accent-brand-500 cursor-pointer shrink-0">
+                ` : ''}
+                <span class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-brand-500 to-pastelBlue-500 text-white font-extrabold text-sm shadow-2xs">${o.queueNumber}</span>
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-bold text-sm text-slate-800">${o.customerName}</span>
+                    ${o.isMember ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-brand-100 text-brand-700">👑 VIP</span>` : ''}
+                    ${codOrder ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">🚚 COD ปลายทาง</span>` : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pastelBlue-50 text-pastelBlue-700">💳 โอนชำระ</span>`}
+                    <button type="button" onclick="speakSingleOrderNow('${o.id}')" title="กดเพื่อฟังเสียงอ่านเลขออเดอร์นี้" class="px-2 py-0.5 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-[10px] font-extrabold transition">
+                      🔊 อ่านเลขออเดอร์
+                    </button>
+                  </div>
+                  <p class="text-[11px] text-slate-500">โทร ${o.phone} • #${o.id} • เวลา ${o.createdAt} น.</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${st.cls}">${st.text}</span>
+            </div>
+
+            ${(() => {
+              const loc = extractOrderLocationData(o);
+              if (!loc) return '';
+              return `
+                <div class="bg-pastelBlue-50/80 border border-pastelBlue-200 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div class="flex items-start gap-2 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center shrink-0 mt-0.5">
+                      <i data-lucide="map-pin" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-extrabold text-slate-800">จุดจัดส่งลูกค้า:</span>
+                        <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white text-pastelBlue-700 border border-pastelBlue-200">${loc.coordsLabel}</span>
+                      </div>
+                      <p class="text-[11px] text-slate-600 truncate mt-0.5">${loc.cleanAddress}</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openAdminMapModal('${o.id}')"
+                      class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-pastelBlue-100 text-pastelBlue-700 border border-pastelBlue-300 text-[11px] font-bold flex items-center gap-1 shadow-2xs transition">
+                      <i data-lucide="map" class="w-3.5 h-3.5"></i> หมุด
+                    </button>
+                    <a href="${loc.mapUrl}" target="_blank" rel="noopener noreferrer"
+                      class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-brand-500 to-pastelBlue-500 hover:opacity-95 text-white text-[11px] font-bold flex items-center gap-1 shadow-2xs transition">
+                      <i data-lucide="navigation" class="w-3.5 h-3.5"></i> นำทาง
+                    </a>
+                  </div>
+                </div>
+              `;
+            })()}
+
+            <div class="flex gap-3 items-start ${codOrder ? 'bg-amber-50/60 border-amber-200/70' : 'bg-gradient-to-r from-brand-50/50 to-pastelBlue-50/50 border-brand-100/60'} border rounded-xl p-3">
+              ${o.slipImage ? `
+                <img onclick="openAdminSlipModal('${o.id}', '${o.slipImage}', 'สลิปโอนเงินออเดอร์ #${o.id}')" src="${o.slipImage}" title="คลิกเพื่อขยายสลิป"
+                  class="w-14 h-16 object-cover rounded-lg border-2 border-white cursor-zoom-in shrink-0 shadow-xs">
+              ` : codOrder ? `
+                <div class="w-14 h-16 rounded-lg bg-amber-100 border border-amber-200 flex flex-col items-center justify-center text-amber-700 shrink-0 text-center p-1">
+                  <span class="text-lg leading-none">💵</span>
+                  <span class="text-[9px] font-extrabold mt-1 leading-tight">เก็บเงิน<br>ปลายทาง</span>
+                </div>
+              ` : ''}
+              <div class="flex-1 text-xs space-y-1">
+                ${itemsHtml}
+                ${o.orderNote ? `<div class="text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 font-medium">📝 หมายเหตุ: ${o.orderNote}</div>` : ''}
+                ${o.memberDiscount > 0 ? `<div class="text-pastelBlue-700 font-bold">👑 ${o.memberDiscountLabel}: -${o.memberDiscount}.-</div>` : ''}
+              </div>
+              <div class="text-right shrink-0">
+                <p class="text-[11px] ${codOrder ? 'text-amber-700 font-bold' : 'text-slate-500'}">${codOrder ? 'เก็บปลายทาง' : 'ยอดชำระ'}</p>
+                <p class="text-base font-extrabold ${codOrder ? 'text-amber-600' : 'text-brand-600'}">${o.paidAmount}.-</p>
+              </div>
+            </div>
+
+            ${o.deliveryPhoto ? `
+              <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                  <img onclick="openAdminSlipModal('${o.id}', '${o.deliveryPhoto}', 'หลักฐานส่งสินค้า #${o.id} (${o.queueNumber})')" src="${o.deliveryPhoto}"
+                    class="w-12 h-12 rounded-lg object-cover border border-white shadow-xs cursor-zoom-in">
+                  <div class="text-xs">
+                    <p class="font-extrabold text-emerald-800">📸 แนบรูปส่งสินค้าแล้ว</p>
+                    <p class="text-[11px] text-emerald-600">เวลาส่งสำเร็จ: ${o.deliveredAt || '-'} น. (แตะรูปเพื่อขยาย)</p>
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Step-by-Step Action Buttons -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+              ${['unpaid', 'pending', 'cod', 'accepted'].includes(o.status) ? `
+                <button onclick="updateOrderStatus('${o.id}', 'cancelled')" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 transition">
+                  ยกเลิกบิล
+                </button>
+              ` : '<span></span>'}
+
+              <div class="flex flex-wrap gap-2 ml-auto">
+                ${isIncomingOrder(o) ? `
+                  <button onclick="updateOrderStatus('${o.id}', 'accepted', false)" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-500 to-rose-500 hover:opacity-95 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition">
+                    <i data-lucide="check-circle" class="w-4 h-4"></i> กดรับออเดอร์
+                  </button>
+                ` : ''}
+
+                ${o.status === 'accepted' ? `
+                  <button onclick="updateOrderStatus('${o.id}', 'cooking', false)" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:opacity-95 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition">
+                    <i data-lucide="flame" class="w-4 h-4"></i> ส่งไปกำลังทำในครัว →
+                  </button>
+                ` : ''}
+
+                ${o.status === 'cooking' ? `
+                  <button onclick="updateOrderStatus('${o.id}', 'ready', false)" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-pastelBlue-500 to-indigo-500 hover:opacity-95 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition">
+                    <i data-lucide="package-check" class="w-4 h-4"></i> ทำเสร็จ • พร้อมจัดส่ง →
+                  </button>
+                ` : ''}
+
+                ${o.status === 'ready' ? `
+                  <button onclick="openDeliveryProofModal('${o.id}')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 text-white text-xs font-extrabold shadow-sm flex items-center gap-1.5 transition">
+                    <i data-lucide="camera" class="w-4 h-4"></i> ถ่ายรูปออเดอร์ & ส่งสินค้าแล้ว
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      updateBulkActionBarUI();
+      safeCreateIcons();
+    }
+
+    const DEFAULT_ITEM_STOCK = {
+      tilapia: { key: 'tilapia', name: 'ปลานิล (เมี่ยงปลาเผา)', unit: 'ตัว', qty: 15 },
+      rubyFish: { key: 'rubyFish', name: 'ปลาทับทิม (เมี่ยงปลาเผา)', unit: 'ตัว', qty: 10 },
+      boiledChicken: { key: 'boiledChicken', name: 'ไก่ต้มน้ำปลา', unit: 'ตัว', qty: 12 },
+      grilledChicken: { key: 'grilledChicken', name: 'ไก่หมุน 5 ลาว', unit: 'ตัว', qty: 10 },
+      vegSet: { key: 'vegSet', name: 'ชุดผักสดเมี่ยงปลา', unit: 'ชุด', qty: 25 },
+      khanomJeen: { key: 'khanomJeen', name: 'ขนมจีน', unit: 'ชุด', qty: 25 }
+    };
+
+    function getItemStock() {
+      const saved = safeGetJSON('pabiab_item_stock_v1', null);
+      if (!saved) {
+        safeSetJSON('pabiab_item_stock_v1', DEFAULT_ITEM_STOCK);
+        return JSON.parse(JSON.stringify(DEFAULT_ITEM_STOCK));
+      }
+      let updated = false;
+      Object.keys(DEFAULT_ITEM_STOCK).forEach(k => {
+        if (!saved[k]) {
+          saved[k] = { ...DEFAULT_ITEM_STOCK[k] };
+          updated = true;
+        }
+      });
+      if (updated) safeSetJSON('pabiab_item_stock_v1', saved);
+      return saved;
+    }
+
+    function saveItemStockAndSync(stockObj) {
+      safeSetJSON('pabiab_item_stock_v1', stockObj);
+      const fishStock = safeGetJSON('pabiab_fish_stock_v3', { 'ปลานิล': true, 'ปลาทับทิม': true });
+      fishStock['ปลานิล'] = (stockObj.tilapia?.qty || 0) > 0;
+      fishStock['ปลาทับทิม'] = (stockObj.rubyFish?.qty || 0) > 0;
+      safeSetJSON('pabiab_fish_stock_v3', fishStock);
+
+      const menus = safeGetJSON('pabiab_menus_v5', []);
+      if (menus.length > 0) {
+        menus.forEach(m => {
+          if (m.id === 'm1') {
+            const hasBoiled = (stockObj.boiledChicken?.qty || 0) > 0;
+            m.variants.forEach(v => v.available = hasBoiled);
+          } else if (m.id === 'm3') {
+            const hasGrilled = (stockObj.grilledChicken?.qty || 0) > 0;
+            m.variants.forEach(v => v.available = hasGrilled);
+          } else if (m.id === 'm2') {
+            const hasAnyFish = ((stockObj.tilapia?.qty || 0) > 0) || ((stockObj.rubyFish?.qty || 0) > 0);
+            m.variants.forEach(v => v.available = hasAnyFish);
+          }
+        });
+        safeSetJSON('pabiab_menus_v5', menus);
+      }
+    }
+
+    function adjustItemStockQty(key, delta) {
+      const stockObj = getItemStock();
+      if (!stockObj[key]) return;
+      stockObj[key].qty = Math.max(0, (Number(stockObj[key].qty) || 0) + delta);
+      saveItemStockAndSync(stockObj);
+      renderStockSection();
+    }
+
+    function setItemStockDirect(key, rawVal) {
+      const stockObj = getItemStock();
+      if (!stockObj[key]) return;
+      const num = Math.max(0, parseInt(rawVal, 10) || 0);
+      stockObj[key].qty = num;
+      saveItemStockAndSync(stockObj);
+      renderStockSection();
+    }
+
+    function resetDefaultItemStock() {
+      if (!confirm('รีเซ็ตจำนวนสต๊อกสินค้าทั้งหมดกลับเป็นค่าเริ่มต้นใช่หรือไม่?')) return;
+      const fresh = JSON.parse(JSON.stringify(DEFAULT_ITEM_STOCK));
+      saveItemStockAndSync(fresh);
+      renderStockSection();
+    }
+
+    function toggleFishStock(fishName) {
+      const stock = safeGetJSON('pabiab_fish_stock_v3', { 'ปลานิล': true, 'ปลาทับทิม': true });
+      stock[fishName] = !stock[fishName];
+      safeSetJSON('pabiab_fish_stock_v3', stock);
+
+      const itemStock = getItemStock();
+      const key = fishName === 'ปลานิล' ? 'tilapia' : 'rubyFish';
+      if (!stock[fishName]) {
+        itemStock[key].qty = 0;
+      } else if ((itemStock[key].qty || 0) === 0) {
+        itemStock[key].qty = 10;
+      }
+      safeSetJSON('pabiab_item_stock_v1', itemStock);
+      renderStockSection();
+    }
+
+    function toggleVariantStock(menuId, variantId) {
+      const menus = safeGetJSON('pabiab_menus_v5', []);
+      const menu = menus.find(m => m.id === menuId);
+      if (!menu) return;
+      const variant = menu.variants.find(v => v.id === variantId);
+      if (!variant) return;
+      variant.available = !variant.available;
+      safeSetJSON('pabiab_menus_v5', menus);
+      renderStockSection();
+    }
+
+    function renderStockSection() {
+      const itemStock = getItemStock();
+      const qtyListEl = document.getElementById('admin-item-qty-stock-list');
+      if (qtyListEl) {
+        qtyListEl.innerHTML = Object.values(itemStock).map(item => {
+          const isOut = (Number(item.qty) || 0) <= 0;
+          return `
+            <div class="p-3.5 rounded-2xl border-2 ${isOut ? 'border-rose-300 bg-rose-50/70' : 'border-pastelBlue-200 bg-white'} space-y-2.5 transition">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <p class="font-bold text-sm text-slate-800">${item.name}</p>
+                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isOut ? 'bg-rose-500 text-white' : 'bg-emerald-100 text-emerald-700'}">
+                      ${isOut ? '❌ หมดแล้ว' : `✅ เหลือ ${item.qty} ${item.unit}`}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="adjustItemStockQty('${item.key}', -1)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-rose-100 text-slate-700 font-extrabold text-sm flex items-center justify-center transition">-</button>
+                  <input type="number" min="0" value="${item.qty}" onchange="setItemStockDirect('${item.key}', this.value)"
+                    class="w-16 text-center py-1.5 rounded-xl border border-pastelBlue-200 font-extrabold text-sm text-slate-800 bg-pastelBlue-50/40 focus:bg-white focus:outline-none">
+                  <button type="button" onclick="adjustItemStockQty('${item.key}', 1)" class="w-8 h-8 rounded-xl bg-pastelBlue-500 hover:bg-pastelBlue-600 text-white font-extrabold text-sm flex items-center justify-center transition">+</button>
+                  <span class="text-xs text-slate-500 font-medium">${item.unit}</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  ${!isOut ? `
+                    <button type="button" onclick="setItemStockDirect('${item.key}', 0)" class="px-2.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] font-bold shadow-2xs transition">
+                      ตั้งเป็นหมด (0)
+                    </button>
+                  ` : `
+                    <button type="button" onclick="setItemStockDirect('${item.key}', 10)" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-bold shadow-2xs transition">
+                      เติมของ (+10)
+                    </button>
+                  `}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const fishStock = safeGetJSON('pabiab_fish_stock_v3', { 'ปลานิล': true, 'ปลาทับทิม': true });
+      const fishEl = document.getElementById('admin-fish-stock-list');
+      if (fishEl) {
+        fishEl.innerHTML = Object.keys(fishStock).map(fish => {
+          const avail = fishStock[fish];
+          return `
+            <div class="p-3.5 rounded-2xl border ${avail ? 'border-pastelBlue-200 bg-pastelBlue-50/60' : 'border-rose-200 bg-rose-50/60'} flex items-center justify-between">
+              <div>
+                <p class="font-bold text-sm text-slate-800">${fish}</p>
+                <p class="text-xs ${avail ? 'text-pastelBlue-600' : 'text-rose-500'} font-semibold">${avail ? 'พร้อมขายหน้าร้าน' : 'สินค้าหมดชั่วคราว'}</p>
+              </div>
+              <button onclick="toggleFishStock('${fish}')" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shadow-2xs transition ${avail ? 'bg-pastelBlue-400 hover:bg-pastelBlue-500' : 'bg-rose-400 hover:bg-rose-500'}">
+                ${avail ? 'เปิดขายอยู่' : 'ปิด (หมด)'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const menus = safeGetJSON('pabiab_menus_v5', []);
+      const menuEl = document.getElementById('admin-menu-stock-list');
+      if (menuEl) {
+        menuEl.innerHTML = menus.map(m => `
+          <div class="border border-brand-100 bg-white rounded-2xl p-3.5 space-y-2.5">
+            <p class="font-bold text-sm text-slate-800">${m.name}</p>
+            <div class="flex flex-wrap gap-2">
+              ${m.variants.map(v => `
+                <button onclick="toggleVariantStock('${m.id}', '${v.id}')"
+                  class="px-3 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-2
+                  ${v.available ? 'border-pastelBlue-200 bg-pastelBlue-50 text-pastelBlue-700 hover:bg-pastelBlue-100' : 'border-rose-200 bg-rose-50 text-rose-500 line-through'}">
+                  <span>${v.label} (${v.price}.-)</span>
+                  <span class="px-1.5 py-0.5 rounded bg-white text-[10px] shadow-2xs">${v.available ? 'มีของ' : 'หมด'}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+      safeCreateIcons();
+    }
+
+    function renderAdminDashboard() {
+      const allOrders = safeGetJSON('pabiab_orders_v3', []);
+      const todayISO = getTodayISO_TH();
+      lastRenderedDateISO = todayISO;
+      const orders = getTodayOrders(allOrders);
+      const members = getRegisteredMembers();
+
+      const dateBadge = document.getElementById('header-today-date');
+      if (dateBadge) {
+        dateBadge.innerText = `📅 ${formatThaiDateLabel(todayISO)}`;
+      }
+
+      const activeQueues = orders.filter(o => ['unpaid', 'pending', 'cod', 'accepted', 'cooking', 'ready'].includes(o.status)).length;
+      const confirmedRevenue = orders
+        .filter(o => {
+          if (o.status === 'completed') return true;
+          if (['pending', 'accepted', 'cooking', 'ready'].includes(o.status) && !isOrderCOD(o)) return true;
+          return false;
+        })
+        .reduce((sum, o) => sum + (Number(o.paidAmount) || 0), 0);
+
+      const completedCount = orders.filter(o => o.status === 'completed').length;
+
+      document.getElementById('kpi-active-queues').innerText = `${activeQueues} คิว`;
+      document.getElementById('kpi-confirmed-revenue').innerText = `${confirmedRevenue.toLocaleString()}.-`;
+      document.getElementById('kpi-completed-orders').innerText = `${completedCount} บิล`;
+
+      document.getElementById('badge-active-orders').innerText = activeQueues;
+      document.getElementById('badge-total-members').innerText = `${members.length}`;
+
+      renderAdminOrders();
+      renderMembersList();
+      renderStockSection();
+      renderReportsTab();
+    }
+
+    function formatThaiDateLabel(isoDate) {
+      if (!isoDate) return '-';
+      if (isoDate === 'legacy-archive') return 'ข้อมูลสะสมก่อนอัปเดต';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function countItemsBreakdown(ordersList) {
+      let tilapiaQty = 0;
+      let rubyQty = 0;
+      let boiledChickenQty = 0;
+      let grilledChickenQty = 0;
+      const tilapiaSizes = {};
+      const rubySizes = {};
+
+      ordersList.forEach(o => {
+        if (o.status === 'cancelled') return;
+        (o.items || []).forEach(item => {
+          if (item.isSauceBundle) return;
+          const qty = Number(item.qty) || 1;
+          const name = item.menuName || '';
+          const sizeLabel = item.label || '';
+
+          if (name.includes('ปลานิล')) {
+            tilapiaQty += qty;
+            tilapiaSizes[sizeLabel] = (tilapiaSizes[sizeLabel] || 0) + qty;
+          } else if (name.includes('ปลาทับทิม')) {
+            rubyQty += qty;
+            rubySizes[sizeLabel] = (rubySizes[sizeLabel] || 0) + qty;
+          } else if (name.includes('เมี่ยงปลาเผา')) {
+            tilapiaQty += qty;
+            tilapiaSizes[sizeLabel] = (tilapiaSizes[sizeLabel] || 0) + qty;
+          } else if (name.includes('ไก่ต้ม')) {
+            boiledChickenQty += qty;
+          } else if (name.includes('ไก่หมุน')) {
+            grilledChickenQty += qty;
+          }
+        });
+      });
+
+      return { tilapiaQty, rubyQty, boiledChickenQty, grilledChickenQty, tilapiaSizes, rubySizes };
+    }
+
+    function renderReportsTab() {
+      const allOrders = safeGetJSON('pabiab_orders_v3', []);
+      const validOrders = allOrders.filter(o => o.status !== 'cancelled');
+      const filterMode = document.getElementById('report-date-filter')?.value || 'all';
+      const customDate = document.getElementById('report-custom-date')?.value || '';
+      const searchKw = (document.getElementById('rep-search-input')?.value || '').trim().toLowerCase();
+
+      const todayISO = getTodayISO_TH();
+
+      const filteredOrders = validOrders.filter(o => {
+        const dIso = getOrderDateISO(o);
+        if (filterMode === 'today' && dIso !== todayISO) return false;
+        if (filterMode === 'custom' && customDate && dIso !== customDate) return false;
+        if (searchKw) {
+          const matchText = `${o.id} ${o.queueNumber} ${o.customerName} ${o.phone}`.toLowerCase();
+          if (!matchText.includes(searchKw)) return false;
+        }
+        return true;
+      });
+
+      const stats = countItemsBreakdown(filteredOrders);
+      const totalRevenue = filteredOrders.reduce((s, o) => s + (Number(o.paidAmount) || 0), 0);
+      const totalFish = stats.tilapiaQty + stats.rubyQty;
+
+      document.getElementById('rep-fish-tilapia').innerText = `${stats.tilapiaQty} ตัว`;
+      const tilSizeStr = Object.entries(stats.tilapiaSizes).map(([k, v]) => `${k}: ${v}`).join(', ');
+      document.getElementById('rep-fish-tilapia-detail').innerText = tilSizeStr ? `แยกไซส์: ${tilSizeStr}` : 'ยังไม่มีรายการสั่ง';
+
+      document.getElementById('rep-fish-ruby').innerText = `${stats.rubyQty} ตัว`;
+      const rubSizeStr = Object.entries(stats.rubySizes).map(([k, v]) => `${k}: ${v}`).join(', ');
+      document.getElementById('rep-fish-ruby-detail').innerText = rubSizeStr ? `แยกไซส์: ${rubSizeStr}` : 'ยังไม่มีรายการสั่ง';
+
+      document.getElementById('rep-chicken-total').innerText = `${stats.boiledChickenQty + stats.grilledChickenQty} ตัว`;
+      document.getElementById('rep-chicken-detail').innerText = `ไก่ต้ม ${stats.boiledChickenQty} • ไก่หมุน ${stats.grilledChickenQty}`;
+
+      document.getElementById('rep-total-revenue').innerText = `${totalRevenue.toLocaleString()}.-`;
+      document.getElementById('rep-total-bills').innerText = `รวม ${filteredOrders.length} บิล (ปลาทั้งหมด ${totalFish} ตัว)`;
+
+      const byDate = {};
+      validOrders.forEach(o => {
+        const dIso = getOrderDateISO(o);
+        if (!byDate[dIso]) byDate[dIso] = [];
+        byDate[dIso].push(o);
+      });
+
+      const sortedDates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+      const tbody = document.getElementById('rep-daily-table-body');
+      if (tbody) {
+        if (sortedDates.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">ยังไม่มีข้อมูลการสั่งซื้อย้อนหลัง</td></tr>`;
+        } else {
+          tbody.innerHTML = sortedDates.map(dIso => {
+            const dayOrders = byDate[dIso];
+            const dayStats = countItemsBreakdown(dayOrders);
+            const dayRev = dayOrders.reduce((s, o) => s + (Number(o.paidAmount) || 0), 0);
+            return `
+              <tr onclick="document.getElementById('report-custom-date').value='${dIso}'; document.getElementById('report-date-filter').value='custom'; renderReportsTab();" class="hover:bg-brand-50/60 cursor-pointer transition">
+                <td class="py-2.5 px-3 font-bold text-slate-800">${formatThaiDateLabel(dIso)} ${dIso === todayISO ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-brand-100 text-brand-700">วันนี้</span>' : ''}</td>
+                <td class="py-2.5 px-3 text-center font-semibold">${dayOrders.length}</td>
+                <td class="py-2.5 px-3 text-center font-bold text-pastelBlue-600">${dayStats.tilapiaQty}</td>
+                <td class="py-2.5 px-3 text-center font-bold text-brand-600">${dayStats.rubyQty}</td>
+                <td class="py-2.5 px-3 text-center font-bold text-slate-700">${dayStats.boiledChickenQty + dayStats.grilledChickenQty}</td>
+                <td class="py-2.5 px-3 text-right font-extrabold text-pastelBlue-700">${dayRev.toLocaleString()}.-</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      document.getElementById('rep-history-count').innerText = filteredOrders.length;
+      const histContainer = document.getElementById('rep-history-orders-list');
+      if (histContainer) {
+        if (filteredOrders.length === 0) {
+          histContainer.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 bg-pastelBlue-50/40 rounded-2xl">ไม่พบประวัติออเดอร์ในช่วงวันที่เลือก</div>`;
+        } else {
+          histContainer.innerHTML = filteredOrders.map(o => {
+            const dLabel = formatThaiDateLabel(getOrderDateISO(o));
+            const codTag = isOrderCOD(o) ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">COD</span>' : '';
+            return `
+              <div class="bg-white rounded-2xl p-3.5 border border-brand-100 flex flex-col items-stretch justify-between gap-2 text-xs">
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 rounded-lg bg-gradient-to-r from-brand-400 to-pastelBlue-400 text-white font-bold">${o.queueNumber}</span>
+                    <span class="font-bold text-slate-800">#${o.id}</span>
+                    ${codTag}
+                    <span class="text-slate-600 font-semibold">${o.customerName} (${o.phone})</span>
+                    <span class="text-[11px] text-pastelBlue-700 bg-pastelBlue-50 px-2 py-0.5 rounded-full font-medium">📅 ${dLabel} ${o.createdAt} น.</span>
+                  </div>
+                  <div class="text-slate-600">
+                    ${(o.items || []).map(i => `<span class="inline-block mr-2">• ${i.menuName} (${i.label}) ${i.isSauceBundle ? '' : 'x' + i.qty}</span>`).join('')}
+                  </div>
+                </div>
+                <div class="flex items-center justify-between pt-1 border-t border-slate-100">
+                  <span class="text-[10px] text-slate-400 truncate max-w-[70%]">${o.detail || ''}</span>
+                  <span class="font-extrabold text-sm text-brand-600">${Number(o.paidAmount || 0).toLocaleString()}.-</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+      safeCreateIcons();
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (sessionStorage.getItem('pabiab_admin_logged') === 'true') {
+        if (e.key === 'pabiab_orders_v3') {
+          checkNewOrdersAndAlert();
+          renderAdminDashboard();
+        } else {
+          renderAdminDashboard();
+        }
+      }
+    });
+
+    setInterval(() => {
+      if (sessionStorage.getItem('pabiab_admin_logged') === 'true') {
+        const currentISO = getTodayISO_TH();
+        if (lastRenderedDateISO && lastRenderedDateISO !== currentISO) {
+          renderAdminDashboard();
+        }
+      }
+      checkNewOrdersAndAlert();
+    }, 2000);
+
+    setInterval(() => fetchOrdersFromGAS(false), 4000);
+    checkAdminSession();
+  </script>
+  </div>
+</body>
+</html>
