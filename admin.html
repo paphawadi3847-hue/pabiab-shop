@@ -1583,9 +1583,15 @@
       updateBulkActionBarUI();
     }
 
+    let isBulkUpdating = false;
+    const updatingOrderLocks = new Set();
+
     function bulkUpdateOrdersStatus(newStatus) {
+      if (isBulkUpdating) return;
       const ids = Array.from(selectedOrderIds);
       if (ids.length === 0) return;
+      isBulkUpdating = true;
+      setTimeout(() => { isBulkUpdating = false; }, 3000);
 
       const orders = safeGetJSON('pabiab_orders_v3', []);
       let updatedCount = 0;
@@ -1742,6 +1748,11 @@
     };
 
     function updateOrderStatus(orderId, newStatus, autoSwitchPage = false, extraFields = {}) {
+      const lockKey = `${orderId}_${newStatus}`;
+      if (updatingOrderLocks.has(lockKey)) return;
+      updatingOrderLocks.add(lockKey);
+      setTimeout(() => { updatingOrderLocks.delete(lockKey); }, 3000);
+
       const orders = safeGetJSON('pabiab_orders_v3', []);
       const target = orders.find(o => String(o.id) === String(orderId));
       if (!target) return;
