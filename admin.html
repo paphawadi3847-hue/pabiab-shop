@@ -2924,8 +2924,7 @@
         `รวมทั้งสิ้น: ${total.toLocaleString()} บาท`
       ].join('\n');
 
-      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(qrText)}`;
-
+     const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(qrText)}`;
       // แสดง QR Code บนหน้าหลังบ้านทันที เพื่อให้ลูกค้าสแกนรับบิลหน้าร้าน
       const qrBox = document.getElementById('rec-qr-result-box');
       const qrImg = document.getElementById('rec-qr-result-img');
@@ -3016,9 +3015,10 @@
                 <div style="font-size:10px;color:#64748b;margin-top:2px;">สแกนเพื่อรับบิลดิจิทัล</div>
               </div>
               <div style="width:180px;">
-                ${buildShopStampSVG()}
+                <img src="stamp.jpeg" alt="ตราประทับร้านป้าเบียบ" style="width:110px;height:110px;object-fit:contain;display:block;margin:0 auto 2px;transform:rotate(-8deg);">
                 _________________________<br><br>ผู้รับเงิน / ร้านป้าเบียบ
               </div>
+              
             </div>
           </div>
         </body>
