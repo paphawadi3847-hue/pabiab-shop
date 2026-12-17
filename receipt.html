@@ -33,7 +33,6 @@
         <span class="text-[10px] font-bold text-rose-600">*บันทึกแล้วจะล็อกแก้ไขไม่ได้</span>
       </div>
 
-      <!-- ข้อมูลลูกค้า / บริษัท & วิธีชำระเงิน -->
       <div class="grid grid-cols-1 gap-2">
         <div class="grid grid-cols-2 gap-2">
           <input type="text" id="wi-customer-name" oninput="renderWalkInPreview()" placeholder="ชื่อลูกค้า / ชื่อบริษัท"
@@ -55,7 +54,6 @@
           class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
       </div>
 
-      <!-- เลือกสินค้าจากเมนูร้าน -->
       <div class="bg-white p-2.5 rounded-xl border border-blue-200 space-y-2">
         <p class="font-bold text-slate-700">เลือกเมนูอาหารที่ลูกค้าซื้อ:</p>
         <div class="flex gap-1.5">
@@ -66,8 +64,6 @@
           <input type="number" id="wi-price" min="0" class="w-20 px-2 py-2 rounded-lg border border-slate-300 text-right" placeholder="ราคา/หน่วย">
           <button type="button" onclick="addWalkInItem()" class="px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold">+ เพิ่ม</button>
         </div>
-
-        <!-- รายการที่เพิ่มแล้ว -->
         <div id="wi-added-list" class="divide-y divide-slate-100 max-h-40 overflow-y-auto"></div>
       </div>
 
@@ -77,7 +73,7 @@
       </button>
     </div>
 
-    <!-- ปุ่มดาวน์โหลด (แสดงเมื่อเป็นโหมดดูบิล หรือหลังกดล็อกบันทึกบิลหน้าร้านแล้ว) -->
+    <!-- ปุ่มดาวน์โหลด -->
     <div id="download-actions" class="grid grid-cols-2 gap-2 pt-1">
       <button onclick="downloadReceiptImage()" id="btn-save-img"
         class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-head font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 transition">
@@ -156,7 +152,7 @@
       </div>
     </div>
 
-    <!-- ลายเซ็นผู้รับเงิน + ตราปั๊มร้านป้าเบียบ (จัดระดับเท่ากันเป๊ะ) -->
+    <!-- ลายเซ็นผู้รับเงิน + ตราปั๊มร้านป้าเบียบ (ใช้ stamp.jpeg) -->
     <div class="pt-6 grid grid-cols-2 gap-6 text-center text-xs text-slate-600 items-start">
       <div class="flex flex-col items-center">
         <div class="w-full h-24 border-b border-dashed border-slate-400"></div>
@@ -165,7 +161,7 @@
       <div class="flex flex-col items-center">
         <div class="w-full h-24 border-b border-dashed border-slate-400 flex items-center justify-center relative">
           <img src="stamp.jpeg" alt="ตราประทับร้านป้าเบียบ"
-            class="h-24 w-24 object-contain mix-blend-multiply opacity-95 -rotate-10 select-none pointer-events-none">
+            class="h-24 w-24 object-contain mix-blend-multiply opacity-90 -rotate-6 select-none pointer-events-none">
         </div>
         <p class="mt-2 leading-snug text-[11px] sm:text-xs whitespace-nowrap">ร้านไก่ต้มน้ำปลาและเมี่ยงปลาเผาป้าเบียบ</p>
       </div>
@@ -177,6 +173,7 @@
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwJebC4q2HZb2iVimM_SWtbj-lJ9KDIGgZwRRO_F2eDH-OYn9VdH12CQFRTnWCUquK5/exec';
     const urlParams = new URLSearchParams(window.location.search);
     const isWalkInBuilder = urlParams.get('mode') === 'walkin' && !urlParams.get('orderId');
+    const isDirectQrReceipt = urlParams.has('billNo') || (urlParams.get('page') === 'receipt' && urlParams.has('items'));
 
     let walkInItems = [];
     let walkInDraftId = 'WI-' + Date.now().toString().slice(-6);
@@ -206,18 +203,75 @@
       return d.toISOString().slice(0, 10) + ' ' + d.toTimeString().slice(0, 5);
     }
 
-    // ==================== โหมดสร้างบิลหน้าร้าน (Walk-in) ====================
+    // ==================== โหมด 1: รับข้อมูลจาก QR Code หน้า admin.html โดยตรง ====================
+    function loadDirectQrReceipt() {
+      const badge = document.getElementById('load-badge');
+      const billNo = urlParams.get('billNo') || '-';
+      const billDate = urlParams.get('billDate') || '';
+      const billTime = urlParams.get('billTime') || '';
+      const customer = urlParams.get('customer') || 'ลูกค้าหน้าร้าน';
+      const taxId = urlParams.get('taxId') || '';
+      const address = urlParams.get('address') || '';
+      const payMethod = urlParams.get('payMethod') || 'เงินสด';
+      const total = Number(urlParams.get('total') || 0);
+
+      let items = [];
+      try { items = JSON.parse(urlParams.get('items') || '[]'); } catch (_) { items = []; }
+
+      document.title = `ใบเสร็จรับเงิน_${billNo}`;
+      document.getElementById('rec-queue-row').classList.add('hidden');
+      document.getElementById('rec-customer-name').innerText = customer;
+      document.getElementById('rec-id').innerText = billNo;
+      document.getElementById('rec-date').innerText = `${billDate} ${billTime}`.trim();
+      document.getElementById('rec-pay-method').innerText = payMethod;
+      document.getElementById('rec-phone').innerText = 'โทร: -';
+
+      if (taxId) {
+        document.getElementById('rec-tax-line').classList.remove('hidden');
+        document.getElementById('rec-tax-id').innerText = taxId;
+      }
+      if (address) {
+        document.getElementById('rec-addr-line').classList.remove('hidden');
+        document.getElementById('rec-company-addr').innerText = address;
+      }
+
+      document.getElementById('rec-total-amount').innerText = `${total.toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท`;
+      document.getElementById('rec-baht-text').innerText = thaiBahtText(total);
+
+      const tbody = document.getElementById('rec-items-body');
+      if (items.length > 0) {
+        tbody.innerHTML = items.map((it, idx) => {
+          const qty = Number(it.qty) || 1;
+          const unitPrice = Number(it.price) || 0;
+          const lineTotal = qty * unitPrice;
+          return `
+            <tr>
+              <td class="py-2.5 px-2 text-slate-600">${idx + 1}</td>
+              <td class="py-2.5 px-2 font-semibold text-slate-800">${it.name || it.menuName || '-'}</td>
+              <td class="py-2.5 px-2 text-center">${qty}</td>
+              <td class="py-2.5 px-2 text-right font-semibold">${lineTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-400">ไม่มีรายการสินค้า</td></tr>`;
+      }
+
+      badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+      badge.innerText = 'พร้อมดาวน์โหลด';
+    }
+
+    // ==================== โหมด 2: สร้างบิลหน้าร้าน (Walk-in) ====================
     async function initWalkInBuilder() {
       document.getElementById('walkin-builder-panel').classList.remove('hidden');
-      document.getElementById('download-actions').classList.add('hidden'); // ซ่อนปุ่มโหลดจนกว่าจะกดบันทึก & ล็อกบิล
-      document.getElementById('rec-queue-row').classList.add('hidden'); // หน้าร้านไม่มีเลขคิว
+      document.getElementById('download-actions').classList.add('hidden');
+      document.getElementById('rec-queue-row').classList.add('hidden');
       document.getElementById('toolbar-title').innerText = '🏪 สร้างใบเสร็จหน้าร้าน';
       document.getElementById('load-badge').innerText = 'ยังไม่บันทึก (ฉบับร่าง)';
       document.getElementById('rec-id').innerText = `RCP-${walkInDraftId}`;
       document.getElementById('rec-date').innerText = formatNowTH();
       renderWalkInPreview();
 
-      // ดึงรายการเมนูจาก Google Sheet มาใส่ในตัวเลือก
       try {
         const res = await fetch(GAS_URL + '?t=' + Date.now(), { cache: 'no-store' });
         const data = await res.json();
@@ -348,7 +402,6 @@
           body: JSON.stringify(payload)
         });
 
-        // ล็อกหน้าจอทันที: เปลี่ยน URL เป็นโหมดดูบิลที่ล็อกแล้ว (แก้ไขไม่ได้) และเปิดปุ่มดาวน์โหลด
         const lockedUrl = `${window.location.pathname}?orderId=${encodeURIComponent(walkInDraftId)}`;
         window.history.replaceState({}, '', lockedUrl);
         document.getElementById('walkin-builder-panel').classList.add('hidden');
@@ -363,7 +416,7 @@
       }
     }
 
-    // ==================== โหมดดูใบเสร็จที่บันทึกแล้ว (แก้ไขไม่ได้ 100%) ====================
+    // ==================== โหมด 3: ดูใบเสร็จที่บันทึกไว้ใน Google Sheets ====================
     async function loadLockedReceipt() {
       const targetId = (urlParams.get('orderId') || urlParams.get('id') || '').replace(/^#/, '').trim();
       const badge = document.getElementById('load-badge');
@@ -402,7 +455,6 @@
           document.getElementById('rec-company-addr').innerText = order.receiptCompanyAddr;
         }
 
-        // ซ่อนเลขคิวถ้าเป็นออเดอร์หน้าร้าน (Walk-in)
         const isWalkIn = order.orderChannel === 'walkin' || String(order.id).startsWith('WI-') || !order.queueNumber;
         if (isWalkIn) {
           document.getElementById('rec-queue-row').classList.add('hidden');
@@ -468,7 +520,9 @@
       }
     }
 
-    if (isWalkInBuilder) {
+    if (isDirectQrReceipt) {
+      loadDirectQrReceipt();
+    } else if (isWalkInBuilder) {
       initWalkInBuilder();
     } else {
       loadLockedReceipt();
