@@ -2911,20 +2911,23 @@
       }
       const total = validItems.reduce((s, it) => s + (it.qty * it.price), 0);
 
-      // สร้างข้อความสรุปบิลสำหรับให้ลูกค้าสแกน QR Code รับบิล
-      const qrText = [
-        `ใบเสร็จรับเงิน ร้านป้าเบียบ พิษณุโลก`,
-        `เลขที่บิล: ${billNo}`,
-        `วันที่: ${billDate} เวลา ${billTime}`,
-        `ลูกค้า/บริษัท: ${customer}`,
-        ...(taxId ? [`เลขผู้เสียภาษี: ${taxId}`] : []),
-        `ชำระโดย: ${payMethod}`,
-        `--- รายการอาหาร ---`,
-        ...validItems.map((it, i) => `${i + 1}. ${it.name} x${it.qty} = ${(it.qty * it.price).toLocaleString()}.-`),
-        `รวมทั้งสิ้น: ${total.toLocaleString()} บาท`
-      ].join('\n');
+    // สร้างลิงก์ URL ไปยังหน้าใบเสร็จออนไลน์บน Google Apps Script
+   const receiptParams = new URLSearchParams({
+     page: 'receipt',
+     billNo: billNo,
+     billDate: billDate,
+     billTime: billTime,
+     customer: customer,
+     taxId: taxId,
+     address: address,
+     payMethod: payMethod,
+     total: total,
+     items: JSON.stringify(validItems)
+   });
+   const receiptViewUrl = `${GAS_WEB_APP_URL}?${receiptParams.toString()}`;
 
-     const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(qrText)}`;
+   // นำลิงก์ URL ไปสร้าง QR Code (สแกนแล้วจะเปิดหน้าเว็บใบเสร็จทันที)
+   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(receiptViewUrl)}`;
       // แสดง QR Code บนหน้าหลังบ้านทันที เพื่อให้ลูกค้าสแกนรับบิลหน้าร้าน
       const qrBox = document.getElementById('rec-qr-result-box');
       const qrImg = document.getElementById('rec-qr-result-img');
