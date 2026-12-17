@@ -37,6 +37,7 @@
         }
       }
     }
+
   </script>
   <style>
     html, body {
@@ -311,6 +312,9 @@
           </button>
           <button onclick="switchAdminTab('reports')" id="admin-tab-reports" class="py-2.5 px-2.5 border-b-2 border-transparent text-slate-500 hover:text-brand-600 flex items-center gap-1.5 shrink-0">
             <i data-lucide="bar-chart-3" class="w-4 h-4 text-pastelBlue-600"></i> ยอดขายย้อนหลัง
+          </button>
+          <button onclick="switchAdminTab('receipt')" id="admin-tab-receipt" class="py-2.5 px-2.5 border-b-2 border-transparent text-slate-500 hover:text-brand-600 flex items-center gap-1.5 shrink-0">
+            <i data-lucide="receipt" class="w-4 h-4 text-emerald-600"></i> ออกบิลหน้าร้าน
           </button>
         </div>
       </div>
@@ -593,6 +597,80 @@
         </div>
       </section>
 
+
+      <!-- ==================== TAB 5: WALK-IN OFFICIAL RECEIPT (เบิกบริษัท) ==================== -->
+      <section id="section-receipt" class="hidden space-y-4">
+        <div class="glass-card rounded-3xl p-5 border border-emerald-200 shadow-sm space-y-4">
+          <div class="flex items-center gap-2.5 border-b border-emerald-100 pb-3">
+            <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-xs">
+              <i data-lucide="receipt" class="w-5 h-5"></i>
+            </span>
+            <div>
+              <h2 class="font-bold text-base text-slate-800">ออกใบเสร็จรับเงิน / บิลเงินสดหน้าร้าน</h2>
+              <p class="text-[11px] text-slate-500">สำหรับลูกค้าหน้าร้านที่ไม่ได้สั่งผ่าน LINE ใช้เบิกบริษัทได้</p>
+            </div>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">เลขที่บิล</label>
+                <input type="text" id="rec-bill-no" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-slate-700">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">วันที่ออกบิล</label>
+                <input type="date" id="rec-bill-date" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700">
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">ชื่อลูกค้า / ชื่อบริษัท (สำหรับเบิก) <span class="text-rose-500">*</span></label>
+              <input type="text" id="rec-customer-name" placeholder="เช่น บริษัท เอ็นที จำกัด / คุณสมชาย ใจดี" class="w-full px-3 py-2 rounded-xl border border-pastelBlue-200 bg-white focus:outline-none focus:border-emerald-400">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">เลขผู้เสียภาษี (ถ้ามี)</label>
+                <input type="text" id="rec-tax-id" placeholder="01055XXXXXXXX" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">วิธีชำระเงิน</label>
+                <select id="rec-pay-method" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold">
+                  <option value="เงินสด">เงินสด</option>
+                  <option value="โอนเงิน / QR">โอนเงิน / QR</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">ที่อยู่บริษัท / หมายเหตุ (ถ้ามี)</label>
+              <input type="text" id="rec-address" placeholder="ที่อยู่สำหรับระบุในบิล (ไม่บังคับ)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white">
+            </div>
+
+            <!-- Itemized Rows -->
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="font-bold text-slate-800">รายการอาหาร</label>
+                <button type="button" onclick="addReceiptItemRow()" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold hover:bg-emerald-100 transition">+ เพิ่มรายการ</button>
+              </div>
+              <div id="rec-items-container" class="space-y-2"></div>
+            </div>
+
+            <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
+              <span class="font-bold text-emerald-900">ยอดรวมสุทธิ</span>
+              <span id="rec-total-display" class="text-xl font-extrabold text-emerald-700">0.-</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" onclick="resetWalkInReceipt()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">ล้างข้อมูล</button>
+              <button type="button" onclick="generateAndPrintWalkInBill()" class="py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold shadow-md hover:opacity-95 transition flex items-center justify-center gap-1.5">
+                <i data-lucide="printer" class="w-4 h-4"></i> ออกบิล / พิมพ์ PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </main>
   </div>
 
@@ -730,14 +808,29 @@
       return ['unpaid', 'pending', 'cod'].includes(o.status);
     }
 
+    const sentLineNotifyKeys = new Set(safeGetJSON('pabiab_sent_line_keys_v1', []));
     async function syncAdminStatusToGAS(orderId, status, extraPayload = {}) {
       if (!GAS_WEB_APP_URL) return;
+      // ป้องกันการส่งแจ้งเตือน LINE ซ้ำสถานะเดิมสำหรับออเดอร์เดียวกัน
+      const dedupKey = `${orderId}_${status}`;
+      const skipLineNotify = sentLineNotifyKeys.has(dedupKey);
+      if (!skipLineNotify && extraPayload.lineNotifyTitle) {
+        sentLineNotifyKeys.add(dedupKey);
+        safeSetJSON('pabiab_sent_line_keys_v1', Array.from(sentLineNotifyKeys).slice(-300));
+      }
+      const payload = {
+        action: 'updateStatus',
+        orderId,
+        status,
+        ...extraPayload,
+        ...(skipLineNotify ? { lineNotifyTitle: '', lineNotifyMessage: '', skipNotify: true } : { dedupKey })
+      };
       try {
         await fetch(GAS_WEB_APP_URL, {
           method: 'POST',
           mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'updateStatus', orderId, status, ...extraPayload })
+          body: JSON.stringify(payload)
         });
       } catch (err) {
         console.error('GAS admin sync error:', err);
@@ -1287,7 +1380,8 @@
         sessionStorage.setItem('pabiab_admin_logged', 'true');
         document.getElementById('admin-login-error').classList.add('hidden');
         enableOrderSound(true);
-        checkAdminSession();
+        initWalkInReceipt();
+    checkAdminSession();
       } else {
         document.getElementById('admin-login-error').classList.remove('hidden');
       }
@@ -1302,7 +1396,7 @@
     }
 
     function switchAdminTab(tab) {
-      ['orders', 'members', 'stock', 'reports'].forEach(t => {
+      ['orders', 'members', 'stock', 'reports', 'receipt'].forEach(t => {
         document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`admin-tab-${t}`);
         btn.className = t === tab
@@ -2234,6 +2328,18 @@
 
     function saveItemStockAndSync(stockObj) {
       safeSetJSON('pabiab_item_stock_v1', stockObj);
+      if (GAS_WEB_APP_URL) {
+        fetch(GAS_WEB_APP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'updateStock',
+            stock: stockObj,
+            dateISO: getTodayISO_TH()
+          })
+        }).catch(err => console.error('GAS updateStock error:', err));
+      }
       const fishStock = safeGetJSON('pabiab_fish_stock_v3', { 'ปลานิล': true, 'ปลาทับทิม': true });
       fishStock['ปลานิล'] = (stockObj.tilapia?.qty || 0) > 0;
       fishStock['ปลาทับทิม'] = (stockObj.rubyFish?.qty || 0) > 0;
@@ -2602,6 +2708,162 @@
       }
       checkNewOrdersAndAlert();
     }, 2000);
+
+    // ==================== WALK-IN OFFICIAL RECEIPT GENERATOR ====================
+    let walkInItems = [{ name: 'เมี่ยงปลาเผา (ปลานิล)', qty: 1, price: 220 }];
+
+    function initWalkInReceipt() {
+      const dateEl = document.getElementById('rec-bill-date');
+      const noEl = document.getElementById('rec-bill-no');
+      if (dateEl && !dateEl.value) dateEl.value = getTodayISO_TH();
+      if (noEl && !noEl.value) {
+        const d = getTodayISO_TH().replace(/-/g, '').slice(2);
+        noEl.value = `POS-${d}-${String(Math.floor(100 + Math.random() * 900))}`;
+      }
+      renderWalkInItemRows();
+    }
+
+    function addReceiptItemRow() {
+      walkInItems.push({ name: 'ไก่ต้มน้ำปลา', qty: 1, price: 180 });
+      renderWalkInItemRows();
+    }
+
+    function removeReceiptItemRow(idx) {
+      walkInItems.splice(idx, 1);
+      if (walkInItems.length === 0) walkInItems.push({ name: '', qty: 1, price: 0 });
+      renderWalkInItemRows();
+    }
+
+    function updateWalkInItem(idx, field, val) {
+      if (!walkInItems[idx]) return;
+      if (field === 'qty' || field === 'price') walkInItems[idx][field] = Math.max(0, Number(val) || 0);
+      else walkInItems[idx][field] = val;
+      updateWalkInTotal();
+    }
+
+    function updateWalkInTotal() {
+      const total = walkInItems.reduce((sum, it) => sum + ((Number(it.qty) || 0) * (Number(it.price) || 0)), 0);
+      const el = document.getElementById('rec-total-display');
+      if (el) el.innerText = `${total.toLocaleString()}.-`;
+    }
+
+    function renderWalkInItemRows() {
+      const container = document.getElementById('rec-items-container');
+      if (!container) return;
+      container.innerHTML = walkInItems.map((it, idx) => `
+        <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-xl border border-slate-200">
+          <input type="text" value="${it.name}" oninput="updateWalkInItem(${idx}, 'name', this.value)" placeholder="ชื่อเมนู" class="col-span-5 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+          <input type="number" min="1" value="${it.qty}" oninput="updateWalkInItem(${idx}, 'qty', this.value)" placeholder="จำนวน" class="col-span-2 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-center text-xs">
+          <input type="number" min="0" value="${it.price}" oninput="updateWalkInItem(${idx}, 'price', this.value)" placeholder="ราคา" class="col-span-3 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-right text-xs">
+          <button type="button" onclick="removeReceiptItemRow(${idx})" class="col-span-2 py-1.5 rounded-lg bg-rose-50 text-rose-500 hover:bg-rose-100 text-xs font-bold">ลบ</button>
+        </div>
+      `).join('');
+      updateWalkInTotal();
+    }
+
+    function resetWalkInReceipt() {
+      document.getElementById('rec-customer-name').value = '';
+      document.getElementById('rec-tax-id').value = '';
+      document.getElementById('rec-address').value = '';
+      const d = getTodayISO_TH().replace(/-/g, '').slice(2);
+      document.getElementById('rec-bill-no').value = `POS-${d}-${String(Math.floor(100 + Math.random() * 900))}`;
+      walkInItems = [{ name: 'เมี่ยงปลาเผา (ปลานิล)', qty: 1, price: 220 }];
+      renderWalkInItemRows();
+    }
+
+    function generateAndPrintWalkInBill() {
+      const billNo = document.getElementById('rec-bill-no').value.trim() || 'POS-001';
+      const billDate = formatThaiDateLabel(document.getElementById('rec-bill-date').value || getTodayISO_TH());
+      const customer = document.getElementById('rec-customer-name').value.trim() || 'ลูกค้าหน้าร้าน';
+      const taxId = document.getElementById('rec-tax-id').value.trim();
+      const address = document.getElementById('rec-address').value.trim();
+      const payMethod = document.getElementById('rec-pay-method').value;
+      const validItems = walkInItems.filter(it => it.name.trim() && it.qty > 0);
+      if (validItems.length === 0) {
+        alert('กรุณากรอกรายการอาหารอย่างน้อย 1 รายการค่ะ');
+        return;
+      }
+      const total = validItems.reduce((s, it) => s + (it.qty * it.price), 0);
+
+      const rowsHtml = validItems.map((it, i) => `
+        <tr>
+          <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;">${i + 1}</td>
+          <td style="padding:8px;border-bottom:1px solid #e2e8f0;">${it.name}</td>
+          <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;">${it.qty}</td>
+          <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;">${Number(it.price).toLocaleString()}</td>
+          <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:bold;">${(it.qty * it.price).toLocaleString()}</td>
+        </tr>
+      `).join('');
+
+      const win = window.open('', '_blank', 'width=800,height=900');
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="th">
+        <head>
+          <meta charset="UTF-8">
+          <title>ใบเสร็จรับเงิน_${billNo}</title>
+          <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
+          <style>
+            body { font-family: 'Prompt', sans-serif; color: #1e293b; padding: 32px; max-width: 720px; margin: auto; }
+            .box { border: 2px solid #cbd5e1; border-radius: 16px; padding: 28px; }
+            .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #e2e8f0; padding-bottom: 16px; }
+            h1 { margin: 0; font-size: 20px; color: #0f766e; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
+            th { background: #f1f5f9; padding: 10px 8px; text-align: left; border-bottom: 2px solid #cbd5e1; }
+            .total-row { font-size: 16px; font-weight: 700; background: #ecfdf5; }
+            .sign { display: flex; justify-content: space-between; margin-top: 48px; font-size: 13px; text-align: center; }
+            .print-btn { margin-bottom: 16px; padding: 10px 20px; background: #0f766e; color: white; border: none; border-radius: 8px; font-family: inherit; font-weight: bold; cursor: pointer; }
+            @media print { .print-btn { display: none; } body { padding: 0; } .box { border: none; } }
+          </style>
+        </head>
+        <body>
+          <button class="print-btn" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
+          <div class="box">
+            <div class="header">
+              <div>
+                <h1>ใบเสร็จรับเงิน / บิลเงินสด</h1>
+                <p style="margin:4px 0;font-weight:600;">ร้านไก่ต้มน้ำปลาและเมี่ยงปลาเผาป้าเบียบ (พิษณุโลก)</p>
+                <p style="margin:0;font-size:12px;color:#64748b;">จ.พิษณุโลก • ชำระโดย: ${payMethod}</p>
+              </div>
+              <div style="text-align:right;font-size:13px;">
+                <div><strong>เลขที่บิล:</strong> ${billNo}</div>
+                <div><strong>วันที่:</strong> ${billDate}</div>
+              </div>
+            </div>
+            <div style="margin-top:16px;font-size:13px;line-height:1.7;">
+              <div><strong>นามผู้ซื้อ / บริษัท:</strong> ${customer}</div>
+              ${taxId ? `<div><strong>เลขประจำตัวผู้เสียภาษี:</strong> ${taxId}</div>` : ''}
+              ${address ? `<div><strong>ที่อยู่:</strong> ${address}</div>` : ''}
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:50px;text-align:center;">ลำดับ</th>
+                  <th>รายการสินค้า</th>
+                  <th style="width:70px;text-align:center;">จำนวน</th>
+                  <th style="width:100px;text-align:right;">ราคา/หน่วย</th>
+                  <th style="width:110px;text-align:right;">จำนวนเงิน</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+                <tr class="total-row">
+                  <td colspan="4" style="padding:12px;text-align:right;">รวมเงินทั้งสิ้น (บาท)</td>
+                  <td style="padding:12px;text-align:right;color:#0f766e;">${total.toLocaleString()} บาท</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="sign">
+              <div>_________________________<br><br>ผู้จ่ายเงิน / ลูกค้า</div>
+              <div>_________________________<br><br>ผู้รับเงิน / ร้านป้าเบียบ</div>
+            </div>
+          </div>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
 
     setInterval(() => fetchOrdersFromGAS(false), 4000);
     checkAdminSession();
