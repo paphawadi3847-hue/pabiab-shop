@@ -612,14 +612,25 @@
           </div>
 
           <div class="space-y-3 text-xs">
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 gap-2">
               <div>
-                <label class="block font-bold text-slate-700 mb-1">เลขที่บิล</label>
-                <input type="text" id="rec-bill-no" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-slate-700">
+                <label class="block font-bold text-slate-700 mb-1">เลขที่บิล (สุ่มอัตโนมัติ)</label>
+                <div class="flex gap-1.5">
+                  <input type="text" id="rec-bill-no" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono font-bold text-slate-700" placeholder="POS-XXXXXX-XXX">
+                  <button type="button" onclick="randomizeWalkInBillNo()" title="สุ่มเลขที่บิลใหม่" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs shrink-0 transition flex items-center gap-1">
+                    🎲 สุ่มใหม่
+                  </button>
+                </div>
               </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">วันที่ออกบิล</label>
                 <input type="date" id="rec-bill-date" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">เวลาที่ออกบิล</label>
+                <input type="time" id="rec-bill-time" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700">
               </div>
             </div>
 
@@ -666,6 +677,13 @@
               <button type="button" onclick="generateAndPrintWalkInBill()" class="py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold shadow-md hover:opacity-95 transition flex items-center justify-center gap-1.5">
                 <i data-lucide="printer" class="w-4 h-4"></i> ออกบิล / พิมพ์ PDF
               </button>
+            </div>
+
+            <!-- QR Code สำหรับลูกค้าสแกนรับบิล -->
+            <div id="rec-qr-result-box" class="hidden mt-3 p-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 text-center space-y-2">
+              <p class="text-xs font-extrabold text-emerald-900">📱 ให้ลูกค้าสแกน QR Code นี้เพื่อรับใบเสร็จดิจิทัล</p>
+              <img id="rec-qr-result-img" src="" alt="QR Code รับบิล" class="w-44 h-44 mx-auto rounded-xl border-4 border-white shadow-sm bg-white p-1">
+              <p id="rec-qr-result-caption" class="text-[11px] text-emerald-700 font-semibold"></p>
             </div>
           </div>
         </div>
@@ -1365,6 +1383,7 @@
         updateSoundButtonUI();
         initOrderSnapshot();
         setOrderFilter('incoming');
+        initWalkInReceipt();
         renderAdminDashboard();
         setTimeout(() => checkNewOrdersAndAlert(), 700);
         fetchOrdersFromGAS(true);
@@ -2710,27 +2729,83 @@
     }, 2000);
 
     // ==================== WALK-IN OFFICIAL RECEIPT GENERATOR ====================
-    let walkInItems = [{ name: 'เมี่ยงปลาเผา (ปลานิล)', qty: 1, price: 220 }];
+    const WALKIN_MENU_CATALOG = [
+      // ไก่ต้มน้ำปลา
+      { label: 'ไก่ต้มน้ำปลา ไซส์ S (ไม่สับ / เป็นตัว)', price: 140 },
+      { label: 'ไก่ต้มน้ำปลา ไซส์ S (สับแล้ว)', price: 140 },
+      { label: 'ไก่ต้มน้ำปลา ไซส์ M (ไม่สับ / เป็นตัว)', price: 170 },
+      { label: 'ไก่ต้มน้ำปลา ไซส์ M (สับแล้ว)', price: 170 },
+      { label: 'ไก่ต้มน้ำปลา ไซส์ L (ไม่สับ / เป็นตัว)', price: 200 },
+      { label: 'ไก่ต้มน้ำปลา ไซส์ L (สับแล้ว)', price: 200 },
+      // ไก่หมุน 5 ลาว
+      { label: 'ไก่หมุน 5 ลาว (ไม่สับ / เป็นตัว)', price: 180 },
+      { label: 'ไก่หมุน 5 ลาว (สับแล้ว)', price: 180 },
+      // เมี่ยงปลาเผา (ปลานิล)
+      { label: 'เมี่ยงปลาเผา (ปลานิล) ไซส์ปกติ', price: 180 },
+      { label: 'เมี่ยงปลาเผา (ปลานิล) ไซส์ใหญ่', price: 220 },
+      // เมี่ยงปลาเผา (ปลาทับทิม)
+      { label: 'เมี่ยงปลาเผา (ปลาทับทิม) ไซส์ปกติ', price: 220 },
+      { label: 'เมี่ยงปลาเผา (ปลาทับทิม) ไซส์ใหญ่', price: 250 },
+      // น้ำจิ้ม & เครื่องเคียง
+      { label: 'น้ำจิ้มซีฟู้ดมะนาวสด (เพิ่ม)', price: 10 },
+      { label: 'น้ำจิ้มหวานถั่วตัด (เพิ่ม)', price: 10 },
+      { label: 'น้ำจิ้มหวานไก่ย่าง (เพิ่ม)', price: 10 },
+      { label: 'น้ำจิ้มแจ่วแมงดา (เพิ่ม)', price: 10 },
+      { label: 'น้ำจิ้มแจ่วพริกป่น (เพิ่ม)', price: 10 },
+      { label: 'โปรฯ น้ำจิ้มคละรส 3 ถุง', price: 20 },
+      { label: 'ชุดผักสดเมี่ยงปลา (เพิ่ม)', price: 20 },
+      { label: 'ขนมจีน (เพิ่ม)', price: 15 },
+      { label: '— พิมพ์รายการเอง —', price: 0, custom: true }
+    ];
+
+    let walkInItems = [{ name: 'เมี่ยงปลาเผา (ปลานิล) ไซส์ใหญ่', qty: 1, price: 220 }];
+
+    function generateRandomBillNo() {
+      const d = getTodayISO_TH().replace(/-/g, '').slice(2);
+      const rand = String(Math.floor(1000 + Math.random() * 9000));
+      return `POS-${d}-${rand}`;
+    }
+
+    function randomizeWalkInBillNo() {
+      const noEl = document.getElementById('rec-bill-no');
+      if (noEl) noEl.value = generateRandomBillNo();
+    }
+
+    function getCurrentTimeHHMM_TH() {
+      return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' });
+    }
 
     function initWalkInReceipt() {
       const dateEl = document.getElementById('rec-bill-date');
+      const timeEl = document.getElementById('rec-bill-time');
       const noEl = document.getElementById('rec-bill-no');
       if (dateEl && !dateEl.value) dateEl.value = getTodayISO_TH();
-      if (noEl && !noEl.value) {
-        const d = getTodayISO_TH().replace(/-/g, '').slice(2);
-        noEl.value = `POS-${d}-${String(Math.floor(100 + Math.random() * 900))}`;
-      }
+      if (timeEl && !timeEl.value) timeEl.value = getCurrentTimeHHMM_TH();
+      if (noEl && !noEl.value) noEl.value = generateRandomBillNo();
       renderWalkInItemRows();
     }
 
     function addReceiptItemRow() {
-      walkInItems.push({ name: 'ไก่ต้มน้ำปลา', qty: 1, price: 180 });
+      walkInItems.push({ name: 'ไก่ต้มน้ำปลา ไซส์ M (สับแล้ว)', qty: 1, price: 170 });
       renderWalkInItemRows();
     }
 
     function removeReceiptItemRow(idx) {
       walkInItems.splice(idx, 1);
-      if (walkInItems.length === 0) walkInItems.push({ name: '', qty: 1, price: 0 });
+      if (walkInItems.length === 0) walkInItems.push({ name: 'เมี่ยงปลาเผา (ปลานิล) ไซส์ปกติ', qty: 1, price: 180 });
+      renderWalkInItemRows();
+    }
+
+    function onWalkInSelectChange(idx, selectedLabel) {
+      if (!walkInItems[idx]) return;
+      const found = WALKIN_MENU_CATALOG.find(m => m.label === selectedLabel);
+      if (found && !found.custom) {
+        walkInItems[idx].name = found.label;
+        walkInItems[idx].price = found.price;
+      } else {
+        walkInItems[idx].name = '';
+        walkInItems[idx].price = 0;
+      }
       renderWalkInItemRows();
     }
 
@@ -2750,14 +2825,26 @@
     function renderWalkInItemRows() {
       const container = document.getElementById('rec-items-container');
       if (!container) return;
-      container.innerHTML = walkInItems.map((it, idx) => `
-        <div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 p-2 rounded-xl border border-slate-200">
-          <input type="text" value="${it.name}" oninput="updateWalkInItem(${idx}, 'name', this.value)" placeholder="ชื่อเมนู" class="col-span-5 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
-          <input type="number" min="1" value="${it.qty}" oninput="updateWalkInItem(${idx}, 'qty', this.value)" placeholder="จำนวน" class="col-span-2 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-center text-xs">
-          <input type="number" min="0" value="${it.price}" oninput="updateWalkInItem(${idx}, 'price', this.value)" placeholder="ราคา" class="col-span-3 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-right text-xs">
-          <button type="button" onclick="removeReceiptItemRow(${idx})" class="col-span-2 py-1.5 rounded-lg bg-rose-50 text-rose-500 hover:bg-rose-100 text-xs font-bold">ลบ</button>
-        </div>
-      `).join('');
+      container.innerHTML = walkInItems.map((it, idx) => {
+        const isInCatalog = WALKIN_MENU_CATALOG.some(m => !m.custom && m.label === it.name);
+        const optionsHtml = WALKIN_MENU_CATALOG.map(m =>
+          `<option value="${m.label}" ${(isInCatalog && m.label === it.name) ? 'selected' : ''}>${m.label}${m.price > 0 ? ' (' + m.price + '.-)' : ''}</option>`
+        ).join('');
+        return `
+          <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+            <select onchange="onWalkInSelectChange(${idx}, this.value)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700">
+              ${!isInCatalog && it.name ? `<option value="${it.name}" selected>${it.name} (กำหนดเอง)</option>` : ''}
+              ${optionsHtml}
+            </select>
+            <div class="grid grid-cols-12 gap-1.5 items-center">
+              <input type="text" value="${it.name}" oninput="updateWalkInItem(${idx}, 'name', this.value)" placeholder="ชื่อเมนู (แก้ได้)" class="col-span-5 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs">
+              <input type="number" min="1" value="${it.qty}" oninput="updateWalkInItem(${idx}, 'qty', this.value)" placeholder="จำนวน" class="col-span-2 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-center text-xs">
+              <input type="number" min="0" value="${it.price}" oninput="updateWalkInItem(${idx}, 'price', this.value)" placeholder="ราคา" class="col-span-3 px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-right text-xs">
+              <button type="button" onclick="removeReceiptItemRow(${idx})" class="col-span-2 py-1.5 rounded-lg bg-rose-50 text-rose-500 hover:bg-rose-100 text-xs font-bold">ลบ</button>
+            </div>
+          </div>
+        `;
+      }).join('');
       updateWalkInTotal();
     }
 
@@ -2765,15 +2852,45 @@
       document.getElementById('rec-customer-name').value = '';
       document.getElementById('rec-tax-id').value = '';
       document.getElementById('rec-address').value = '';
-      const d = getTodayISO_TH().replace(/-/g, '').slice(2);
-      document.getElementById('rec-bill-no').value = `POS-${d}-${String(Math.floor(100 + Math.random() * 900))}`;
-      walkInItems = [{ name: 'เมี่ยงปลาเผา (ปลานิล)', qty: 1, price: 220 }];
+      document.getElementById('rec-bill-date').value = getTodayISO_TH();
+      document.getElementById('rec-bill-time').value = getCurrentTimeHHMM_TH();
+      randomizeWalkInBillNo();
+      const qrBox = document.getElementById('rec-qr-result-box');
+      if (qrBox) qrBox.classList.add('hidden');
+      walkInItems = [{ name: 'เมี่ยงปลาเผา (ปลานิล) ไซส์ใหญ่', qty: 1, price: 220 }];
       renderWalkInItemRows();
     }
 
+    function buildShopStampSVG() {
+      return `
+        <svg viewBox="0 0 180 180" width="96" height="96" xmlns="http://www.w3.org/2000/svg" style="display:block;margin:0 auto 2px;transform:rotate(-8deg);opacity:0.9;">
+          <circle cx="90" cy="90" r="84" fill="#ffffff" stroke="#1e3a8a" stroke-width="5"/>
+          <circle cx="90" cy="90" r="76" fill="none" stroke="#1e3a8a" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <circle cx="90" cy="90" r="56" fill="none" stroke="#1e3a8a" stroke-width="2"/>
+          <defs>
+            <path id="topArc" d="M 22,90 A 68,68 0 1,1 158,90"/>
+            <path id="botArc" d="M 26,95 A 66,66 0 0,0 154,95"/>
+          </defs>
+          <text font-family="Prompt, sans-serif" font-size="11.5" font-weight="700" fill="#1e3a8a">
+            <textPath href="#topArc" startOffset="50%" text-anchor="middle">ไก่ต้มน้ำปลาและเมี่ยงปลาเผาป้าเบียบ</textPath>
+          </text>
+          <text font-family="Prompt, sans-serif" font-size="11" font-weight="700" fill="#1e3a8a">
+            <textPath href="#botArc" startOffset="50%" text-anchor="middle">★ สดใหม่ รสแซ่บ ทุกวัน ★</textPath>
+          </text>
+          <text x="90" y="84" text-anchor="middle" font-family="Prompt, sans-serif" font-size="16" font-weight="700" fill="#1e3a8a">ร้านป้าเบียบ</text>
+          <text x="90" y="103" text-anchor="middle" font-family="Prompt, sans-serif" font-size="11" font-weight="600" fill="#1e3a8a">พิษณุโลก</text>
+          <text x="90" y="120" text-anchor="middle" font-family="Prompt, sans-serif" font-size="9.5" font-weight="600" fill="#1d4ed8">รับเงินแล้ว • PAID</text>
+        </svg>
+      `;
+    }
+
     function generateAndPrintWalkInBill() {
-      const billNo = document.getElementById('rec-bill-no').value.trim() || 'POS-001';
-      const billDate = formatThaiDateLabel(document.getElementById('rec-bill-date').value || getTodayISO_TH());
+      const noEl = document.getElementById('rec-bill-no');
+      if (!noEl.value.trim()) noEl.value = generateRandomBillNo();
+      const billNo = noEl.value.trim();
+      const billDateISO = document.getElementById('rec-bill-date').value || getTodayISO_TH();
+      const billDate = formatThaiDateLabel(billDateISO);
+      const billTime = (document.getElementById('rec-bill-time')?.value || getCurrentTimeHHMM_TH()) + ' น.';
       const customer = document.getElementById('rec-customer-name').value.trim() || 'ลูกค้าหน้าร้าน';
       const taxId = document.getElementById('rec-tax-id').value.trim();
       const address = document.getElementById('rec-address').value.trim();
@@ -2785,6 +2902,31 @@
       }
       const total = validItems.reduce((s, it) => s + (it.qty * it.price), 0);
 
+      // สร้างข้อความสรุปบิลสำหรับให้ลูกค้าสแกน QR Code รับบิล
+      const qrText = [
+        `ใบเสร็จรับเงิน ร้านป้าเบียบ พิษณุโลก`,
+        `เลขที่บิล: ${billNo}`,
+        `วันที่: ${billDate} เวลา ${billTime}`,
+        `ลูกค้า/บริษัท: ${customer}`,
+        ...(taxId ? [`เลขผู้เสียภาษี: ${taxId}`] : []),
+        `ชำระโดย: ${payMethod}`,
+        `--- รายการอาหาร ---`,
+        ...validItems.map((it, i) => `${i + 1}. ${it.name} x${it.qty} = ${(it.qty * it.price).toLocaleString()}.-`),
+        `รวมทั้งสิ้น: ${total.toLocaleString()} บาท`
+      ].join('\n');
+
+      const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(qrText)}`;
+
+      // แสดง QR Code บนหน้าหลังบ้านทันที เพื่อให้ลูกค้าสแกนรับบิลหน้าร้าน
+      const qrBox = document.getElementById('rec-qr-result-box');
+      const qrImg = document.getElementById('rec-qr-result-img');
+      const qrCap = document.getElementById('rec-qr-result-caption');
+      if (qrBox && qrImg && qrCap) {
+        qrImg.src = qrUrl;
+        qrCap.innerText = `บิล ${billNo} • ${customer} • ยอด ${total.toLocaleString()} บาท (${billDate} ${billTime})`;
+        qrBox.classList.remove('hidden');
+      }
+
       const rowsHtml = validItems.map((it, i) => `
         <tr>
           <td style="padding:8px;border-bottom:1px solid #e2e8f0;text-align:center;">${i + 1}</td>
@@ -2795,7 +2937,7 @@
         </tr>
       `).join('');
 
-      const win = window.open('', '_blank', 'width=800,height=900');
+      const win = window.open('', '_blank', 'width=800,height=950');
       win.document.write(`
         <!DOCTYPE html>
         <html lang="th">
@@ -2811,7 +2953,8 @@
             table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 13px; }
             th { background: #f1f5f9; padding: 10px 8px; text-align: left; border-bottom: 2px solid #cbd5e1; }
             .total-row { font-size: 16px; font-weight: 700; background: #ecfdf5; }
-            .sign { display: flex; justify-content: space-between; margin-top: 48px; font-size: 13px; text-align: center; }
+            .sign { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 32px; font-size: 13px; text-align: center; }
+            .qr-block { text-align: center; }
             .print-btn { margin-bottom: 16px; padding: 10px 20px; background: #0f766e; color: white; border: none; border-radius: 8px; font-family: inherit; font-weight: bold; cursor: pointer; }
             @media print { .print-btn { display: none; } body { padding: 0; } .box { border: none; } }
           </style>
@@ -2825,9 +2968,10 @@
                 <p style="margin:4px 0;font-weight:600;">ร้านไก่ต้มน้ำปลาและเมี่ยงปลาเผาป้าเบียบ (พิษณุโลก)</p>
                 <p style="margin:0;font-size:12px;color:#64748b;">จ.พิษณุโลก • ชำระโดย: ${payMethod}</p>
               </div>
-              <div style="text-align:right;font-size:13px;">
+              <div style="text-align:right;font-size:13px;line-height:1.6;">
                 <div><strong>เลขที่บิล:</strong> ${billNo}</div>
                 <div><strong>วันที่:</strong> ${billDate}</div>
+                <div><strong>เวลา:</strong> ${billTime}</div>
               </div>
             </div>
             <div style="margin-top:16px;font-size:13px;line-height:1.7;">
@@ -2854,8 +2998,18 @@
               </tbody>
             </table>
             <div class="sign">
-              <div>_________________________<br><br>ผู้จ่ายเงิน / ลูกค้า</div>
-              <div>_________________________<br><br>ผู้รับเงิน / ร้านป้าเบียบ</div>
+              <div style="width:180px;">
+                <div style="height:98px;"></div>
+                _________________________<br><br>ผู้จ่ายเงิน / ลูกค้า
+              </div>
+              <div class="qr-block">
+                <img src="${qrUrl}" alt="QR Code รับบิล" style="width:88px;height:88px;border:1px solid #e2e8f0;border-radius:8px;padding:3px;">
+                <div style="font-size:10px;color:#64748b;margin-top:2px;">สแกนเพื่อรับบิลดิจิทัล</div>
+              </div>
+              <div style="width:180px;">
+                ${buildShopStampSVG()}
+                _________________________<br><br>ผู้รับเงิน / ร้านป้าเบียบ
+              </div>
             </div>
           </div>
         </body>
@@ -2863,7 +3017,6 @@
       `);
       win.document.close();
     }
-
 
     setInterval(() => fetchOrdersFromGAS(false), 4000);
     checkAdminSession();
