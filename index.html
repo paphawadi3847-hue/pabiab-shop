@@ -891,6 +891,26 @@
             <input type="text" id="order-general-note" placeholder="เช่น ขอผักสดเยอะๆ, ไม่รับช้อนส้อม, แยกน้ำจิ้ม..." class="w-full text-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-brand-500">
           </div>
 
+          <!-- กล่องเลือกรับใบเสร็จรับเงิน -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5 text-xs">
+            <label class="flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="chk-need-receipt" onchange="toggleReceiptBox()"
+                class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500">
+              <span class="font-bold text-slate-800 text-xs">🧾 ต้องการรับใบเสร็จรับเงิน (ส่งลิงก์เข้า LINE)</span>
+            </label>
+
+            <div id="checkout-receipt-fields" class="hidden space-y-2 pt-2 border-t border-slate-200">
+              <input type="text" id="chk-company-name" placeholder="ชื่อผู้ซื้อ / ชื่อบริษัท (เว้นว่างได้)"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" id="chk-tax-id" placeholder="เลขผู้เสียภาษี (ถ้ามี)"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <input type="text" id="chk-company-addr" placeholder="ที่อยู่บริษัท (ถ้ามี)"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              </div>
+            </div>
+          </div>
+
           <div id="order-payment-notice" class="bg-pink-50 border border-pink-200 rounded-xl p-3 text-xs text-brand-800 flex items-start gap-2">
             <i data-lucide="timer" class="w-4 h-4 text-brand-600 shrink-0 mt-0.5"></i>
             <span>เมื่อกดยืนยัน ระบบจะออก <strong>หมายเลขคิว</strong> และเด้ง <strong>QR Code พร้อมเพย์</strong> ให้สแกนชำระภายใน <strong>10 นาที</strong></span>
@@ -1704,56 +1724,7 @@
         queueCheckUrl
       });
 
-      // 2) ส่งข้อความเข้าหน้าแชท LINE ทันทีผ่าน LIFF (กรณีลูกค้าเปิดเว็บอยู่จากห้องแชท LINE OA)
-      try {
-        if (window.liff && liff.isInClient && liff.isInClient()) {
-          const headerBg = statusKey === 'cancelled' ? '#E11D48' : '#06C755';
-          await liff.sendMessages([{
-            type: 'flex',
-            altText: `${statusTitle} (${order.queueNumber}) - คลิกเช็คคิว`,
-            contents: {
-              type: 'bubble',
-              header: {
-                type: 'box',
-                layout: 'vertical',
-                backgroundColor: headerBg,
-                contents: [
-                  { type: 'text', text: 'เมี่ยงปลาเผาป้าเบียบ พิษณุโลก', color: '#ffffff', weight: 'bold', size: 'sm' },
-                  { type: 'text', text: statusTitle, color: '#ffffff', weight: 'bold', size: 'md', margin: 'xs', wrap: true }
-                ]
-              },
-              body: {
-                type: 'box',
-                layout: 'vertical',
-                spacing: 'sm',
-                contents: [
-                  { type: 'text', text: `คิวของคุณ: ${order.queueNumber} (#${order.id})`, weight: 'bold', size: 'md', color: '#1e293b' },
-                  { type: 'text', text: `ยอดชำระ: ${order.paidAmount}.- (${order.paymentMethod === 'cod' ? 'เก็บเงินปลายทาง' : 'โอนชำระแล้ว'})`, size: 'xs', weight: 'bold', color: '#059669' },
-                  { type: 'text', text: statusMessage, wrap: true, size: 'sm', color: '#475569' }
-                ]
-              },
-              footer: {
-                type: 'box',
-                layout: 'vertical',
-                contents: [
-                  {
-                    type: 'button',
-                    style: 'primary',
-                    color: '#06C755',
-                    action: {
-                      type: 'uri',
-                      label: 'เช็คคิวตอนนี้ (ดูว่าถึงคิวที่เท่าไหร่)',
-                      uri: queueCheckUrl
-                    }
-                  }
-                ]
-              }
-            }
-          }]);
-        }
-      } catch (e) {
-        console.log('LIFF sendMessages skipped:', e);
-      }
+      // แจ้งเตือนฝั่งร้านค้าทางเดียวผ่าน GAS Push Message (ปิด liff.sendMessages ฝั่งลูกค้าแล้ว)
     }
 
     function applyUserToUI() {
@@ -4068,6 +4039,11 @@
       }
     }
 
+    function toggleReceiptBox() {
+      const isChecked = document.getElementById('chk-need-receipt')?.checked;
+      document.getElementById('checkout-receipt-fields')?.classList.toggle('hidden', !isChecked);
+    }
+
     function createOrderAndOpenQR() {
       const combinedItems = getCombinedOrderItems();
       if (!currentUser || combinedItems.length === 0) return;
@@ -4160,6 +4136,10 @@
         isCOD: isCOD,
         verifiedGps: orderType === 'delivery' ? verifiedGpsCoords : null,
         codVerified: isCOD ? true : false,
+        needReceipt: document.getElementById('chk-need-receipt')?.checked ? 'yes' : 'no',
+        receiptCompanyName: (document.getElementById('chk-company-name')?.value || '').trim(),
+        receiptTaxId: (document.getElementById('chk-tax-id')?.value || '').trim(),
+        receiptCompanyAddr: (document.getElementById('chk-company-addr')?.value || '').trim(),
         orderNote: (document.getElementById('order-general-note')?.value || '').trim(),
         detail: orderType === 'delivery' ? deliveryAddrText : `รับหน้าร้าน • ${document.getElementById('pickup-time').value}`,
         items: combinedItems,
@@ -4250,7 +4230,8 @@
         status: 'pending',
         paidAmount: target.paidAmount,
         customerName: target.customerName,
-        queueNumber: target.queueNumber
+        queueNumber: target.queueNumber,
+        needReceipt: target.needReceipt || 'no'
       });
 
       triggerAutomaticLineNotification(
