@@ -2924,8 +2924,7 @@
      total: total,
      items: JSON.stringify(validItems)
    });
-   const receiptViewUrl = `${GAS_WEB_APP_URL}?${receiptParams.toString()}`;
-
+  const receiptViewUrl = new URL(`receipt.html?${receiptParams.toString()}`, window.location.href).href;
    // นำลิงก์ URL ไปสร้าง QR Code (สแกนแล้วจะเปิดหน้าเว็บใบเสร็จทันที)
    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data=${encodeURIComponent(receiptViewUrl)}`;
       // แสดง QR Code บนหน้าหลังบ้านทันที เพื่อให้ลูกค้าสแกนรับบิลหน้าร้าน
